@@ -197,48 +197,48 @@
         justify-content: center;
         min-height: 100vh;
         padding: 16px;
-        background-color: #120b0d;
+        background-color: #ebe5da;
         background-image: radial-gradient(
           ellipse 90% 85% at 50% 45%,
-          #211417 0%,
-          #120b0d 65%,
-          #0a0607 100%
+          #f8f4ec 0%,
+          #ece5d8 64%,
+          #dfd6c7 100%
         );
       }
 
-      /* Contenedor principal en formato amplio 16:9 con fondo institucional en tono bajo y poco brillo */
+      /* Contenedor principal en formato amplio 16:9 con fondo claro contrastado sobre vitral institucional */
       .auditorium-frame {
         position: relative;
         isolation: isolate;
         width: min(100%, 1408px);
         aspect-ratio: 16 / 9;
         min-height: 640px;
-        background-color: #140d0f;
-        border: 1px solid rgba(212, 175, 55, 0.42);
+        background-color: #f6f2ea;
+        border: 1px solid rgba(176, 146, 88, 0.52);
         border-radius: 10px;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         box-shadow:
-          0 24px 60px rgba(0, 0, 0, 0.62),
-          0 0 0 1px rgba(10, 4, 6, 0.65);
+          0 22px 54px rgba(34, 24, 16, 0.18),
+          0 2px 8px rgba(34, 24, 16, 0.08);
       }
 
-      /* Imagen de fondo institucional con brillo reducido (tono bajo) */
+      /* Imagen de fondo institucional (vitral y estatua) en tono claro contrastado */
       .auditorium-frame::before {
         content: "";
         position: absolute;
         inset: 0;
         z-index: 0;
         pointer-events: none;
-        background-image: url("/assets/aistudio/image_0c4535fd.png");
+        background-image: url("/assets/aistudio/image_54098980.png");
         background-size: cover;
-        background-position: center 42%;
+        background-position: center 36%;
         background-repeat: no-repeat;
-        filter: brightness(0.32) contrast(1.06) saturate(0.76);
+        filter: brightness(1.12) contrast(1.08) saturate(0.76);
       }
 
-      /* Velo oscuro sutil para suavizar el brillo y garantizar máxima legibilidad de las sillas */
+      /* Velo claro luminoso para contrastar con precisión sillas burdeos y verde oliva */
       .auditorium-frame::after {
         content: "";
         position: absolute;
@@ -248,14 +248,14 @@
         background:
           linear-gradient(
             180deg,
-            rgba(18, 10, 12, 0.56) 0%,
-            rgba(16, 11, 13, 0.44) 48%,
-            rgba(14, 8, 10, 0.66) 100%
+            rgba(252, 249, 243, 0.76) 0%,
+            rgba(248, 244, 236, 0.68) 48%,
+            rgba(244, 238, 228, 0.78) 100%
           ),
           radial-gradient(
             ellipse 86% 78% at 50% 48%,
-            rgba(12, 8, 9, 0.14) 0%,
-            rgba(10, 6, 8, 0.58) 100%
+            rgba(255, 253, 248, 0.22) 0%,
+            rgba(232, 222, 206, 0.52) 100%
           );
       }
 
@@ -383,57 +383,83 @@
 
       .top-bar__right {
         display: flex;
-        align-items: center;
+        flex-direction: column;
+        align-items: flex-end;
         justify-self: end;
-        gap: 12px;
+        gap: 6px;
+      }
+
+      .top-bar__actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
       }
 
       .legend-strip {
         display: flex;
         align-items: center;
         gap: 11px;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 600;
         color: #f3e8eb;
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
         white-space: nowrap;
       }
 
+      .stage-tab-btn,
       .admin-trigger-btn {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        height: 32px;
+        height: 31px;
         padding: 0 11px;
         border-radius: 5px;
         border: 1px solid rgba(232, 196, 94, 0.72);
         background: linear-gradient(180deg, #5a1828 0%, #370c16 100%);
         color: #fae08c;
         font-family: var(--font-display);
-        font-size: 0.72rem;
+        font-size: 0.7rem;
         font-weight: 700;
         letter-spacing: 0.06em;
         cursor: pointer;
         white-space: nowrap;
         flex-shrink: 0;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 240, 190, 0.18);
-        transition: filter 120ms ease, border-color 120ms ease, transform 100ms ease;
+        transition: filter 120ms ease, border-color 120ms ease, transform 100ms ease,
+          background 140ms ease, color 140ms ease, box-shadow 140ms ease;
       }
 
+      .stage-tab-btn:hover,
       .admin-trigger-btn:hover {
         filter: brightness(1.16);
         border-color: #f8df89;
       }
 
+      .stage-tab-btn:active,
       .admin-trigger-btn:active {
         transform: translateY(1px);
       }
 
+      .stage-tab-btn:focus-visible,
       .admin-trigger-btn:focus-visible {
         outline: 2px solid #f4d374;
         outline-offset: 2px;
       }
 
+      .stage-tab-btn.is-active {
+        background: linear-gradient(180deg, #f8df8c 0%, #d49d28 100%);
+        border-color: #fff2be;
+        color: #2c0710;
+        text-shadow: 0 1px 0 rgba(255, 245, 206, 0.5);
+        box-shadow:
+          0 0 0 2px rgba(246, 212, 107, 0.32),
+          0 3px 10px rgba(0, 0, 0, 0.42),
+          inset 0 1px 0 rgba(255, 252, 232, 0.65);
+      }
+
+      .stage-tab-btn__icon,
       .admin-trigger-btn__icon {
         width: 14px;
         height: 14px;
@@ -493,18 +519,18 @@
         min-height: 0;
       }
 
-      /* --- ESCENARIO Y MESA PRINCIPAL (SUPERIOR — TRANSPARENCIA SOBRIA EN TONO BAJO) --- */
+      /* --- ESCENARIO Y MESA PRINCIPAL (SUPERIOR — FONDO CLARO CONTRASTADO TRANSLÚCIDO) --- */
       .stage-zone {
         position: relative;
         background: linear-gradient(
           180deg,
-          rgba(22, 14, 15, 0.56) 0%,
-          rgba(18, 12, 13, 0.44) 55%,
-          rgba(16, 10, 11, 0.62) 100%
+          rgba(255, 252, 246, 0.58) 0%,
+          rgba(250, 245, 236, 0.46) 55%,
+          rgba(242, 235, 222, 0.62) 100%
         );
         backdrop-filter: blur(1.5px);
         -webkit-backdrop-filter: blur(1.5px);
-        border: 1px solid rgba(212, 175, 55, 0.34);
+        border: 1px solid rgba(164, 132, 74, 0.46);
         border-bottom: 5px solid #6b4425;
         border-radius: 8px;
         padding: 0 24px 14px;
@@ -513,8 +539,8 @@
         align-items: center;
         gap: 10px;
         box-shadow:
-          inset 0 -5px 14px rgba(0, 0, 0, 0.36),
-          0 8px 20px rgba(0, 0, 0, 0.38);
+          inset 0 -4px 12px rgba(52, 36, 20, 0.12),
+          0 6px 18px rgba(34, 24, 16, 0.12);
         flex-shrink: 0;
       }
 
@@ -539,10 +565,229 @@
         color: #fffdf7;
       }
 
+      .stage-header__right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
       .stage-meta {
         font-family: var(--font-mono);
         font-variant-numeric: tabular-nums;
         color: #f3dca0;
+      }
+
+      .stage-header__back-btn {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 4px;
+        border: 1px solid rgba(238, 202, 98, 0.75);
+        background: linear-gradient(180deg, #6b1d30 0%, #3f0e1a 100%);
+        color: #fce498;
+        font-family: var(--font-display);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        transition: filter 120ms ease, border-color 120ms ease;
+      }
+
+      .stage-header__back-btn:hover {
+        filter: brightness(1.16);
+        border-color: #fff0b8;
+      }
+
+      .stage-roster {
+        display: none;
+      }
+
+      /* ======================================================================
+         MODO SOLO ESCENARIO PRINCIPAL (PESTAÑA DEDICADA)
+         ====================================================================== */
+      body.is-stage-only .stage-transition,
+      body.is-stage-only .seating-zone {
+        display: none;
+      }
+
+      body.is-stage-only .auditorium-body {
+        padding: 16px 28px 18px;
+        justify-content: stretch;
+      }
+
+      body.is-stage-only .stage-zone {
+        flex: 1;
+        justify-content: space-between;
+        padding: 0 32px 24px;
+        gap: 16px;
+      }
+
+      body.is-stage-only .stage-header {
+        width: calc(100% + 64px);
+        margin: 0 -32px;
+        padding: 9px 24px;
+      }
+
+      body.is-stage-only .stage-header__back-btn {
+        display: inline-flex;
+      }
+
+      body.is-stage-only .stage-deck {
+        max-width: 1120px;
+        margin: auto 0;
+        padding: 16px 16px 10px;
+        gap: 24px;
+      }
+
+      body.is-stage-only .stage-lectern {
+        width: clamp(62px, 5.6vw, 84px);
+        gap: 6px;
+      }
+
+      body.is-stage-only .stage-lectern__cutout {
+        height: clamp(62px, 5.4vw, 82px);
+      }
+
+      body.is-stage-only .stage-lectern__label {
+        padding: 3px 10px;
+        font-size: 0.72rem;
+      }
+
+      body.is-stage-only .head-table-unit {
+        gap: 12px;
+      }
+
+      body.is-stage-only .head-table-seats {
+        gap: clamp(9px, 1vw, 15px);
+      }
+
+      body.is-stage-only .seat-btn--head {
+        width: clamp(50px, 4.6vw, 68px);
+        height: clamp(52px, 4.8vw, 68px);
+        font-size: 0.9rem;
+        padding-bottom: 5px;
+      }
+
+      body.is-stage-only .seat-btn--center {
+        width: clamp(58px, 5.2vw, 76px);
+        height: clamp(60px, 5.4vw, 76px);
+        font-size: 0.96rem;
+      }
+
+      body.is-stage-only .head-table-desk {
+        padding: 10px 36px;
+        font-size: 1.04rem;
+        gap: 16px;
+      }
+
+      body.is-stage-only .head-table-desk__emblem {
+        height: 40px;
+      }
+
+      body.is-stage-only .stage-roster {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 8px;
+        width: 100%;
+        padding-top: 12px;
+        border-top: 1px solid rgba(164, 132, 74, 0.36);
+      }
+
+      .stage-roster-card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(164, 132, 74, 0.45);
+        background: rgba(255, 252, 245, 0.84);
+        color: #2b181d;
+        text-align: left;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(34, 20, 14, 0.08);
+        transition: transform 110ms ease, border-color 110ms ease, background 120ms ease;
+      }
+
+      .stage-roster-card:hover {
+        transform: translateY(-1px);
+        border-color: #9e7521;
+        background: rgba(255, 250, 236, 0.96);
+      }
+
+      .stage-roster-card.is-occupied {
+        background: linear-gradient(135deg, #e2f0c8 0%, #d2e6ae 100%);
+        border-color: #6b8f35;
+        color: #132007;
+      }
+
+      .stage-roster-card.is-occupied:hover {
+        border-color: #4f6f22;
+      }
+
+      .stage-roster-card__top {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .stage-roster-card__code {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 800;
+        color: #4b1522;
+        letter-spacing: 0.04em;
+      }
+
+      .stage-roster-card.is-occupied .stage-roster-card__code {
+        color: #1b310a;
+      }
+
+      .stage-roster-card__badge {
+        padding: 1px 6px;
+        border-radius: 3px;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        background: rgba(75, 21, 34, 0.12);
+        color: #5b1a29;
+      }
+
+      .stage-roster-card.is-occupied .stage-roster-card__badge {
+        background: #2f5414;
+        color: #f4ffe4;
+      }
+
+      .stage-roster-card__name {
+        font-size: 0.72rem;
+        font-weight: 800;
+        line-height: 1.25;
+        color: #1f0e13;
+      }
+
+      .stage-roster-card.is-occupied .stage-roster-card__name {
+        color: #132007;
+      }
+
+      .stage-roster-card__cargo {
+        font-size: 0.64rem;
+        font-weight: 600;
+        line-height: 1.25;
+        color: #5d4a4f;
+      }
+
+      .stage-roster-card.is-occupied .stage-roster-card__cargo {
+        color: #284112;
+      }
+
+      body.is-selection-mode.is-stage-only .stage-roster-card:not(.is-occupied) {
+        border-color: #d49d28;
+        box-shadow: 0 0 0 2px rgba(212, 157, 40, 0.3);
       }
 
       /* Distribución del escenario: Atriles alineados exactamente sobre las gradas y Mesa Principal al centro */
@@ -757,7 +1002,7 @@
         );
       }
 
-      /* --- BLOQUE INFERIOR DE BUTACAS (TRANSPARENCIA SOBRIA EN TONO BAJO, 7 FILAS) --- */
+      /* --- BLOQUE INFERIOR DE BUTACAS (FONDO CLARO CONTRASTADO TRANSLÚCIDO, 7 FILAS) --- */
       .seating-zone {
         flex: 1;
         display: flex;
@@ -765,19 +1010,19 @@
         justify-content: space-between;
         background: linear-gradient(
           180deg,
-          rgba(20, 13, 14, 0.56) 0%,
-          rgba(16, 11, 12, 0.48) 50%,
-          rgba(14, 9, 10, 0.64) 100%
+          rgba(255, 252, 246, 0.56) 0%,
+          rgba(249, 244, 235, 0.48) 50%,
+          rgba(242, 235, 223, 0.64) 100%
         );
         backdrop-filter: blur(1.5px);
         -webkit-backdrop-filter: blur(1.5px);
-        border: 1px solid rgba(212, 175, 55, 0.34);
+        border: 1px solid rgba(164, 132, 74, 0.46);
         border-radius: 8px;
         padding: 0 14px 12px;
         overflow: hidden;
         box-shadow:
-          inset 0 4px 16px rgba(0, 0, 0, 0.34),
-          0 8px 20px rgba(0, 0, 0, 0.36);
+          inset 0 4px 14px rgba(52, 36, 20, 0.1),
+          0 6px 18px rgba(34, 24, 16, 0.1);
         min-height: 0;
       }
 
@@ -1626,19 +1871,22 @@
         background-color: #ffffff;
         display: flex;
         flex-direction: column;
-        gap: 3px;
-        transition: border-color 120ms ease, background-color 120ms ease;
+        gap: 4px;
+        transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
       }
 
+      /* Estado destacado de invitado que ya ARRIBÓ (verde oliva claro de alto contraste) */
       .guest-card--assigned {
-        border-color: rgba(75, 105, 40, 0.45);
-        background-color: #f5f9ef;
+        border: 1px solid #5f832d;
+        border-left: 4px solid #4b6928;
+        background: linear-gradient(135deg, #e2f0c8 0%, #d2e6ae 100%);
+        box-shadow: 0 2px 6px rgba(45, 70, 18, 0.14);
         cursor: pointer;
       }
 
       .guest-card--assigned:hover {
-        border-color: #4b6928;
-        background-color: #ecf5e0;
+        border-color: #3f5c1a;
+        background: linear-gradient(135deg, #d7e9b7 0%, #c6df9b 100%);
       }
 
       .guest-card__top {
@@ -1655,6 +1903,10 @@
         line-height: 1.25;
       }
 
+      .guest-card--assigned .guest-card__name {
+        color: #132007;
+      }
+
       .guest-card__cargo {
         font-size: 0.69rem;
         font-weight: 500;
@@ -1662,26 +1914,163 @@
         line-height: 1.28;
       }
 
-      .guest-card__badge {
+      .guest-card--assigned .guest-card__cargo {
+        color: #253a11;
+        font-weight: 600;
+      }
+
+      .guest-card__assign-btn {
         flex-shrink: 0;
+        padding: 4px 10px;
+        border-radius: 4px;
+        border: 1px solid #c59a32;
+        background: linear-gradient(180deg, #561626 0%, #3b0f19 100%);
+        color: #fae08c;
+        font-family: var(--font-display);
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(34, 10, 16, 0.24);
+        transition: filter 120ms ease, transform 100ms ease, border-color 120ms ease;
+      }
+
+      .guest-card__assign-btn:hover {
+        filter: brightness(1.16);
+        border-color: #f4d374;
+      }
+
+      .guest-card__assign-btn:active {
+        transform: translateY(1px);
+      }
+
+      .guest-card__status-group {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 4px;
+      }
+
+      .guest-card__seat-label {
         font-family: var(--font-mono);
-        font-size: 0.64rem;
+        font-size: 0.62rem;
         font-weight: 700;
         padding: 2px 6px;
         border-radius: 3px;
+        background-color: #3d5a1c;
+        color: #ffffff;
+        border: 1px solid #2d4413;
         white-space: nowrap;
       }
 
-      .guest-card__badge--pending {
-        background-color: #f3ede4;
-        color: #6b5f54;
-        border: 1px solid #ddd3c5;
+      .guest-card__arrived-tag {
+        font-family: var(--font-display);
+        font-size: 0.64rem;
+        font-weight: 800;
+        letter-spacing: 0.07em;
+        padding: 2px 7px;
+        border-radius: 3px;
+        background-color: #192b07;
+        color: #f9e28c;
+        border: 1px solid #4b6928;
+        white-space: nowrap;
       }
 
-      .guest-card__badge--assigned {
-        background-color: #4b6928;
-        color: #ffffff;
-        border: 1px solid #3c561e;
+      /* Aviso flotante superior para el Modo de Selección directa desde el widget */
+      .selection-banner {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 115;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        max-width: min(94vw, 860px);
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1.5px solid #e6c15a;
+        background: linear-gradient(90deg, #2d0911 0%, #4b1422 50%, #2d0911 100%);
+        color: #fff6dc;
+        box-shadow:
+          0 16px 38px rgba(0, 0, 0, 0.52),
+          inset 0 1px 0 rgba(255, 240, 190, 0.26);
+      }
+
+      .selection-banner.is-active {
+        display: flex;
+      }
+
+      .selection-banner__body {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+
+      .selection-banner__text {
+        font-family: var(--font-display);
+        font-size: 0.86rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: #fae08c;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      }
+
+      .selection-banner__warning {
+        display: none;
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #fca5a5;
+      }
+
+      .selection-banner__warning.is-visible {
+        display: block;
+      }
+
+      .selection-banner__cancel {
+        flex-shrink: 0;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 5px;
+        border: 1px solid rgba(246, 217, 126, 0.65);
+        background-color: rgba(20, 6, 10, 0.65);
+        color: #fff3cf;
+        font-family: var(--font-display);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        transition: background-color 120ms ease, border-color 120ms ease;
+      }
+
+      .selection-banner__cancel:hover {
+        background-color: rgba(153, 27, 27, 0.65);
+        border-color: #fca5a5;
+      }
+
+      /* Resaltado visual de sillas libres mientras el Modo de Selección está activo */
+      body.is-selection-mode .seat-btn:not(.is-occupied) {
+        box-shadow:
+          0 0 0 2px rgba(246, 217, 126, 0.78),
+          0 4px 10px rgba(0, 0, 0, 0.45);
+      }
+
+      body.is-selection-mode .seat-btn:not(.is-occupied):hover {
+        box-shadow:
+          0 0 0 3px #f6d97e,
+          0 0 14px rgba(246, 217, 126, 0.7),
+          0 5px 12px rgba(0, 0, 0, 0.55);
+      }
+
+      body.is-selection-mode .seat-btn.is-occupied {
+        opacity: 0.62;
+        cursor: not-allowed;
       }
 
       .modal-actions {
@@ -1778,7 +2167,10 @@
         }
 
         .top-bar__right {
-          flex-wrap: wrap;
+          align-items: center;
+        }
+
+        .top-bar__actions {
           justify-content: center;
         }
 
@@ -1820,6 +2212,7 @@
       body:not(.is-authenticated) .guests-drawer,
       body:not(.is-authenticated) .guests-drawer-backdrop,
       body:not(.is-authenticated) .seat-tooltip,
+      body:not(.is-authenticated) .selection-banner,
       body:not(.is-authenticated) .modal-backdrop {
         display: none !important;
       }
@@ -2833,7 +3226,7 @@
         <div>
           <h2 class="guests-drawer__title">LISTA DE INVITADOS</h2>
           <p id="guests-drawer-stats" class="guests-drawer__stats">
-            0 ASIGNADOS DE 123 INVITADOS
+            0 ARRIBARON DE 123 INVITADOS
           </p>
         </div>
         <button
@@ -2867,13 +3260,34 @@
             SIN ASIGNAR
           </button>
           <button type="button" class="filter-btn" data-filter="ASSIGNED">
-            ASIGNADOS
+            ARRIBÓ
           </button>
         </div>
       </div>
 
       <div id="guests-drawer-list" class="guests-drawer__list"></div>
     </aside>
+
+    <!-- Aviso flotante del Modo de Selección directa desde el widget de invitados -->
+    <div
+      id="selection-mode-banner"
+      class="selection-banner"
+      role="status"
+      aria-live="polite"
+      aria-hidden="true"
+    >
+      <div class="selection-banner__body">
+        <span id="selection-mode-text" class="selection-banner__text"></span>
+        <span id="selection-mode-warning" class="selection-banner__warning"></span>
+      </div>
+      <button
+        id="selection-mode-cancel"
+        type="button"
+        class="selection-banner__cancel"
+      >
+        CANCELAR
+      </button>
+    </div>
 
     <!-- Contenedor principal en formato 16:9 -->
     <main class="auditorium-frame" aria-label="PLANO INTERACTIVO DEL AUDITORIO">
@@ -2911,29 +3325,56 @@
             </span>
           </div>
 
-          <button
-            id="btn-admin-panel"
-            type="button"
-            class="admin-trigger-btn"
-            aria-label="ABRIR PANEL DE CONTROL ADMINISTRATIVO"
-          >
-            <svg
-              class="admin-trigger-btn__icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <div class="top-bar__actions" role="toolbar" aria-label="VISTAS Y ADMINISTRACIÓN">
+            <button
+              id="btn-stage-only-tab"
+              type="button"
+              class="stage-tab-btn"
+              aria-pressed="false"
+              aria-label="VER SOLAMENTE EL ESCENARIO PRINCIPAL"
             >
-              <circle cx="12" cy="12" r="3" />
-              <path
-                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-              />
-            </svg>
-            <span>PANEL DE CONTROL</span>
-          </button>
+              <svg
+                class="stage-tab-btn__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="4" width="20" height="9" rx="2" />
+                <path d="M6 17h12" />
+                <path d="M9 13v4" />
+                <path d="M15 13v4" />
+              </svg>
+              <span>ESCENARIO PRINCIPAL</span>
+            </button>
+
+            <button
+              id="btn-admin-panel"
+              type="button"
+              class="admin-trigger-btn"
+              aria-label="ABRIR PANEL DE CONTROL ADMINISTRATIVO"
+            >
+              <svg
+                class="admin-trigger-btn__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                />
+              </svg>
+              <span>PANEL DE CONTROL</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -2943,7 +3384,17 @@
         <section class="stage-zone" aria-label="ESCENARIO Y MESA PRINCIPAL">
           <div class="stage-header">
             <span class="stage-label">ESCENARIO — MESA PRINCIPAL</span>
-            <span class="stage-meta">11 PUESTOS ASIGNABLES</span>
+            <div class="stage-header__right">
+              <span id="stage-meta-count" class="stage-meta">11 PUESTOS ASIGNABLES</span>
+              <button
+                id="btn-exit-stage-only"
+                type="button"
+                class="stage-header__back-btn"
+                aria-label="VOLVER A LA VISTA COMPLETA DEL AUDITORIO"
+              >
+                ← VISTA COMPLETA
+              </button>
+            </div>
           </div>
 
           <div class="stage-deck">
@@ -2997,6 +3448,12 @@
               <span class="stage-lectern__label">ATRIL</span>
             </div>
           </div>
+
+          <div
+            id="stage-roster"
+            class="stage-roster"
+            aria-label="DETALLE DE ASIGNACIONES DEL ESCENARIO PRINCIPAL"
+          ></div>
         </section>
 
         <!-- GRADAS DE ACCESO ENTRE EL ESCENARIO PRINCIPAL Y EL BLOQUE DE BUTACAS -->
@@ -4358,11 +4815,16 @@
         const drawerFilterBtns = Array.from(
           document.querySelectorAll(".guests-drawer__filters .filter-btn")
         );
+        const selectionModeBanner = document.getElementById("selection-mode-banner");
+        const selectionModeText = document.getElementById("selection-mode-text");
+        const selectionModeWarning = document.getElementById("selection-mode-warning");
+        const selectionModeCancelBtn = document.getElementById("selection-mode-cancel");
 
         // ESTADO EN MEMORIA (SINCRONIZADO EN TIEMPO REAL CON FIREBASE FIRESTORE)
         let assignments = {};
         let activeSeatId = null;
         let selectedGuestId = null;
+        let pendingAssignGuest = null;
         let lastTriggerButton = null;
         let hoveredSeatId = null;
         let hoveredSeatEl = null;
@@ -4563,6 +5025,87 @@
           return map;
         }
 
+        // FORMATO LEGIBLE DEL IDENTIFICADOR DE SILLA PARA EL WIDGET (EJ. "MESA PRINCIPAL 3" O "FILA 1 · SILLA 12")
+        function formatSeatReadableLabel(seatId) {
+          const clean = toUpper(seatId);
+          const headMatch = /^MP-(\d+)$/.exec(clean);
+          if (headMatch) {
+            return `MESA PRINCIPAL ${parseInt(headMatch[1], 10)}`;
+          }
+          const rowMatch = /^F(\d+)-(\d+)$/.exec(clean);
+          if (rowMatch) {
+            return `FILA ${parseInt(rowMatch[1], 10)} · SILLA ${parseInt(rowMatch[2], 10)}`;
+          }
+          return `SILLA ${clean}`;
+        }
+
+        // MODO DE SELECCIÓN DIRECTA DESDE EL WIDGET LATERAL
+        function enterSelectionMode(guest) {
+          if (!guest) return;
+          pendingAssignGuest = guest;
+          selectionModeText.textContent = `SELECCIONE UNA SILLA PARA: ${toUpper(guest.NOMBRE)}`;
+          selectionModeWarning.textContent = "";
+          selectionModeWarning.classList.remove("is-visible");
+          selectionModeBanner.classList.add("is-active");
+          selectionModeBanner.setAttribute("aria-hidden", "false");
+          document.body.classList.add("is-selection-mode");
+          closeGuestsDrawer();
+          hideTooltip();
+        }
+
+        function exitSelectionMode() {
+          pendingAssignGuest = null;
+          selectionModeText.textContent = "";
+          selectionModeWarning.textContent = "";
+          selectionModeWarning.classList.remove("is-visible");
+          selectionModeBanner.classList.remove("is-active");
+          selectionModeBanner.setAttribute("aria-hidden", "true");
+          document.body.classList.remove("is-selection-mode");
+        }
+
+        function handleSeatClick(seatId, triggerBtn) {
+          if (pendingAssignGuest) {
+            // EN MODO DE SELECCIÓN SOLO SE PERMITE ASIGNAR DIRECTAMENTE EN UNA SILLA VACÍA
+            if (assignments[seatId]) {
+              selectionModeWarning.textContent = `LA ${formatSeatReadableLabel(seatId)} YA ESTÁ OCUPADA. SELECCIONE UNA SILLA LIBRE.`;
+              selectionModeWarning.classList.add("is-visible");
+              return;
+            }
+
+            const guest = GUEST_MAP.get(pendingAssignGuest.ID) || pendingAssignGuest;
+            const guestSeatMap = getGuestSeatMap();
+            const previousSeatId = guestSeatMap.get(guest.ID);
+            if (previousSeatId && previousSeatId !== seatId) {
+              delete assignments[previousSeatId];
+              syncSeatAppearance(previousSeatId);
+            }
+
+            const newRecord = {
+              guestId: guest.ID,
+              NOMBRE: toUpper(guest.NOMBRE),
+              CARGO: toUpper(guest.CARGO),
+              CATEGORIA: toUpper(guest.CATEGORIA || ""),
+            };
+
+            assignments[seatId] = newRecord;
+            syncSeatAppearance(seatId);
+            updateOccupancyCounter();
+            renderGuestsDrawer();
+            if (adminPanelBackdrop.classList.contains("is-open")) {
+              renderAdminGuestsList();
+              updateAdminSettingsSummary();
+            }
+
+            exitSelectionMode();
+            saveSeatAssignmentInCloud(seatId, newRecord, previousSeatId);
+            highlightSeat(seatId);
+            return;
+          }
+
+          // VÍA NORMAL: ABRIR MODAL CON MENÚ DESPLEGABLE DE INVITADOS
+          openModal(seatId, triggerBtn);
+        }
+
         /* --------------------------------------------------------------------
            RENDERIZADO DE LA MESA PRINCIPAL Y DEL BLOQUE DE BUTACAS
            -------------------------------------------------------------------- */
@@ -4580,7 +5123,7 @@
             }
           }
 
-          btn.addEventListener("click", () => openModal(meta.id, btn));
+          btn.addEventListener("click", () => handleSeatClick(meta.id, btn));
           btn.addEventListener("mouseenter", () => showTooltip(meta.id, btn));
           btn.addEventListener("mouseleave", hideTooltip);
           btn.addEventListener("focus", () => showTooltip(meta.id, btn));
@@ -4676,17 +5219,114 @@
           }
         }
 
+        const btnStageOnlyTab = document.getElementById("btn-stage-only-tab");
+        const btnExitStageOnly = document.getElementById("btn-exit-stage-only");
+        const stageMetaCount = document.getElementById("stage-meta-count");
+        const stageRosterEl = document.getElementById("stage-roster");
+        let isStageOnlyMode = false;
+
+        function renderStageRoster() {
+          if (!stageRosterEl) return;
+          stageRosterEl.innerHTML = "";
+          const fragment = document.createDocumentFragment();
+          let headOccupiedCount = 0;
+
+          for (let i = 1; i <= HEAD_TABLE_COUNT; i++) {
+            const seatId = `MP-${pad2(i)}`;
+            const isCenter = i === HEAD_TABLE_CENTER_INDEX;
+            const occupant = assignments[seatId];
+            if (occupant) headOccupiedCount++;
+
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "stage-roster-card";
+            if (occupant) card.classList.add("is-occupied");
+
+            const topRow = document.createElement("div");
+            topRow.className = "stage-roster-card__top";
+
+            const codeEl = document.createElement("span");
+            codeEl.className = "stage-roster-card__code";
+            codeEl.textContent = isCenter
+              ? `MESA PRINCIPAL ${i} · PRESIDENCIA`
+              : `MESA PRINCIPAL ${i}`;
+
+            const badgeEl = document.createElement("span");
+            badgeEl.className = "stage-roster-card__badge";
+            badgeEl.textContent = occupant ? "ARRIBÓ" : "LIBRE";
+
+            topRow.appendChild(codeEl);
+            topRow.appendChild(badgeEl);
+            card.appendChild(topRow);
+
+            const nameEl = document.createElement("div");
+            nameEl.className = "stage-roster-card__name";
+            nameEl.textContent = occupant ? toUpper(occupant.NOMBRE) : "SIN ASIGNAR";
+            card.appendChild(nameEl);
+
+            const cargoEl = document.createElement("div");
+            cargoEl.className = "stage-roster-card__cargo";
+            cargoEl.textContent = occupant
+              ? toUpper(occupant.CARGO)
+              : "HAGA CLIC PARA ASIGNAR PUESTO";
+            card.appendChild(cargoEl);
+
+            card.addEventListener("click", () => {
+              const entry = seatRegistry.get(seatId);
+              handleSeatClick(seatId, entry ? entry.element : card);
+            });
+
+            fragment.appendChild(card);
+          }
+
+          stageRosterEl.appendChild(fragment);
+
+          if (stageMetaCount) {
+            stageMetaCount.textContent = isStageOnlyMode
+              ? `${headOccupiedCount} / ${HEAD_TABLE_COUNT} OCUPADOS EN ESCENARIO PRINCIPAL`
+              : `${HEAD_TABLE_COUNT} PUESTOS ASIGNABLES · ${headOccupiedCount} OCUPADOS`;
+          }
+        }
+
+        function setStageOnlyMode(active) {
+          isStageOnlyMode = Boolean(active);
+          hideTooltip();
+          document.body.classList.toggle("is-stage-only", isStageOnlyMode);
+          if (btnStageOnlyTab) {
+            btnStageOnlyTab.classList.toggle("is-active", isStageOnlyMode);
+            btnStageOnlyTab.setAttribute("aria-pressed", isStageOnlyMode ? "true" : "false");
+          }
+          renderStageRoster();
+        }
+
+        if (btnStageOnlyTab) {
+          btnStageOnlyTab.addEventListener("click", () => {
+            setStageOnlyMode(!isStageOnlyMode);
+          });
+        }
+
+        if (btnExitStageOnly) {
+          btnExitStageOnly.addEventListener("click", () => {
+            setStageOnlyMode(false);
+          });
+        }
+
         function updateOccupancyCounter() {
           const occupiedCount = Object.keys(assignments).filter((id) =>
             seatRegistry.has(id)
           ).length;
           occupancyCounter.textContent = `${occupiedCount} / ${TOTAL_SEATS}`;
           guestsTabCount.textContent = String(INVITADOS.length);
+          renderStageRoster();
         }
 
         function highlightSeat(seatId) {
           const entry = seatRegistry.get(seatId);
           if (!entry) return;
+
+          if (isStageOnlyMode && entry.meta.section !== "head") {
+            setStageOnlyMode(false);
+          }
 
           if (highlightTimer) {
             window.clearTimeout(highlightTimer);
@@ -4783,7 +5423,7 @@
         function renderGuestsDrawer() {
           const guestSeatMap = getGuestSeatMap();
           const assignedTotal = guestSeatMap.size;
-          guestsDrawerStats.textContent = `${assignedTotal} ASIGNADOS DE ${INVITADOS.length} INVITADOS`;
+          guestsDrawerStats.textContent = `${assignedTotal} ARRIBARON DE ${INVITADOS.length} INVITADOS`;
 
           const query = normalizeSearch(drawerSearchInput.value);
           const filtered = INVITADOS.filter((guest) => {
@@ -4792,8 +5432,10 @@
             if (drawerFilter === "PENDING" && assignedSeat) return false;
             if (!query) return true;
 
+            const seatReadable = assignedSeat ? formatSeatReadableLabel(assignedSeat) : "";
+            const statusToken = assignedSeat ? "ARRIBO ARRIBÓ" : "SIN ASIGNAR";
             const haystack = normalizeSearch(
-              `${guest.NOMBRE} ${guest.CARGO} ${guest.CATEGORIA} ${assignedSeat || ""}`
+              `${guest.NOMBRE} ${guest.CARGO} ${guest.CATEGORIA} ${assignedSeat || ""} ${seatReadable} ${statusToken}`
             );
             return haystack.includes(query);
           });
@@ -4840,15 +5482,39 @@
               const nameEl = document.createElement("div");
               nameEl.className = "guest-card__name";
               nameEl.textContent = guest.NOMBRE;
-
-              const badge = document.createElement("span");
-              badge.className = assignedSeat
-                ? "guest-card__badge guest-card__badge--assigned"
-                : "guest-card__badge guest-card__badge--pending";
-              badge.textContent = assignedSeat ? assignedSeat : "SIN ASIGNAR";
-
               top.appendChild(nameEl);
-              top.appendChild(badge);
+
+              if (assignedSeat) {
+                const readableSeat = formatSeatReadableLabel(assignedSeat);
+                const statusGroup = document.createElement("div");
+                statusGroup.className = "guest-card__status-group";
+
+                const seatLabelEl = document.createElement("span");
+                seatLabelEl.className = "guest-card__seat-label";
+                seatLabelEl.textContent = readableSeat;
+
+                const arrivedEl = document.createElement("span");
+                arrivedEl.className = "guest-card__arrived-tag";
+                arrivedEl.textContent = "ARRIBÓ";
+
+                statusGroup.appendChild(seatLabelEl);
+                statusGroup.appendChild(arrivedEl);
+                top.appendChild(statusGroup);
+              } else {
+                const assignBtn = document.createElement("button");
+                assignBtn.type = "button";
+                assignBtn.className = "guest-card__assign-btn";
+                assignBtn.textContent = "ASIGNAR";
+                assignBtn.setAttribute(
+                  "aria-label",
+                  `ASIGNAR SILLA PARA ${guest.NOMBRE}`
+                );
+                assignBtn.addEventListener("click", (event) => {
+                  event.stopPropagation();
+                  enterSelectionMode(guest);
+                });
+                top.appendChild(assignBtn);
+              }
 
               const cargoEl = document.createElement("div");
               cargoEl.className = "guest-card__cargo";
@@ -4858,7 +5524,7 @@
               card.appendChild(cargoEl);
 
               if (assignedSeat) {
-                card.title = `VER UBICACIÓN EN ASIENTO ${assignedSeat}`;
+                card.title = `VER UBICACIÓN EN ${formatSeatReadableLabel(assignedSeat)} — ARRIBÓ`;
                 card.addEventListener("click", () => {
                   closeGuestsDrawer();
                   highlightSeat(assignedSeat);
@@ -4878,6 +5544,7 @@
         guestsDrawerClose.addEventListener("click", closeGuestsDrawer);
         guestsDrawerBackdrop.addEventListener("click", closeGuestsDrawer);
         drawerSearchInput.addEventListener("input", renderGuestsDrawer);
+        selectionModeCancelBtn.addEventListener("click", exitSelectionMode);
 
         drawerFilterBtns.forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -5151,6 +5818,8 @@
               closeModal();
             } else if (guestsDrawer.classList.contains("is-open")) {
               closeGuestsDrawer();
+            } else if (pendingAssignGuest) {
+              exitSelectionMode();
             }
           }
         });
@@ -5218,6 +5887,8 @@
 
         function logoutSession() {
           hideTooltip();
+          exitSelectionMode();
+          setStageOnlyMode(false);
           if (modalBackdrop.classList.contains("is-open")) closeModal();
           if (masterAuthBackdrop.classList.contains("is-open")) closeMasterAuthModal();
           if (adminPanelBackdrop.classList.contains("is-open")) closeAdminPanel();
@@ -5343,6 +6014,9 @@
 
         function syncAllGuestViews() {
           rebuildGuestMap();
+          if (pendingAssignGuest && !GUEST_MAP.has(pendingAssignGuest.ID)) {
+            exitSelectionMode();
+          }
           updateOccupancyCounter();
           renderGuestsDrawer();
           if (modalBackdrop.classList.contains("is-open")) {
@@ -5756,6 +6430,11 @@
 
               updateOccupancyCounter();
               renderGuestsDrawer();
+
+              // SI EL INVITADO EN MODO SELECCIÓN YA FUE ASIGNADO DESDE OTRO DISPOSITIVO, SALIR DEL MODO
+              if (pendingAssignGuest && getGuestSeatMap().has(pendingAssignGuest.ID)) {
+                exitSelectionMode();
+              }
 
               if (modalBackdrop.classList.contains("is-open") && activeSeatId) {
                 const current = assignments[activeSeatId];
