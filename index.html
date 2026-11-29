@@ -24,6 +24,86 @@
       rel="stylesheet"
     />
 
+    <!-- ======================================================================
+         INTEGRACIÓN DE FIREBASE (SDK MODULAR V10 VÍA CDN - FIRESTORE + AUTH)
+         REEMPLACE LOS VALORES MARCADORES EN "firebaseConfig" CON LAS
+         CREDENCIALES DE SU PROYECTO DESDE LA CONSOLA DE FIREBASE:
+         CONSOLA DE FIREBASE > CONFIGURACIÓN DEL PROYECTO > SUS APPS (WEB)
+         ====================================================================== -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+      import {
+        getAuth,
+        signInAnonymously,
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+      import {
+        getFirestore,
+        collection,
+        doc,
+        getDoc,
+        getDocs,
+        setDoc,
+        deleteDoc,
+        onSnapshot,
+        writeBatch,
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+      /* ----------------------------------------------------------------------
+         >>> CONFIGURACIÓN DE FIREBASE (PEGUE AQUÍ SUS CREDENCIALES) <<<
+         ---------------------------------------------------------------------- */
+      const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_AUTH_DOMAIN",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_STORAGE_BUCKET",
+        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+        appId: "YOUR_APP_ID",
+      };
+
+      const isPlaceholderValue = (val) =>
+        !val || typeof val !== "string" || val.trim().toUpperCase().startsWith("YOUR_");
+
+      const isFirebaseConfigured =
+        !isPlaceholderValue(firebaseConfig.apiKey) &&
+        !isPlaceholderValue(firebaseConfig.projectId);
+
+      let firebaseApp = null;
+      let firestoreDb = null;
+      let firebaseAuth = null;
+
+      if (isFirebaseConfigured) {
+        try {
+          firebaseApp = initializeApp(firebaseConfig);
+          firestoreDb = getFirestore(firebaseApp);
+          firebaseAuth = getAuth(firebaseApp);
+        } catch (error) {
+          console.error("ERROR AL INICIALIZAR FIREBASE:", error);
+        }
+      } else {
+        console.warn(
+          "FIREBASE PENDIENTE DE CONFIGURACIÓN: REEMPLACE YOUR_API_KEY Y YOUR_PROJECT_ID EN EL BLOQUE firebaseConfig DEL <HEAD>."
+        );
+      }
+
+      window.__ECEME_FIREBASE__ = {
+        isConfigured: Boolean(isFirebaseConfigured && firestoreDb),
+        app: firebaseApp,
+        db: firestoreDb,
+        auth: firebaseAuth,
+        api: {
+          signInAnonymously,
+          collection,
+          doc,
+          getDoc,
+          getDocs,
+          setDoc,
+          deleteDoc,
+          onSnapshot,
+          writeBatch,
+        },
+      };
+    </script>
+
     <style>
       /* ======================================================================
          1. VARIABLES DE DISEÑO Y PALETA INSTITUCIONAL / MILITAR (60-30-10)
@@ -253,16 +333,63 @@
         );
       }
 
-      .legend-strip {
+      .top-bar__right {
         display: flex;
         align-items: center;
         justify-self: end;
-        gap: 14px;
-        font-size: 0.84rem;
-        font-weight: 500;
+        gap: 12px;
+      }
+
+      .legend-strip {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 0.78rem;
+        font-weight: 600;
         color: #f3e8eb;
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
         white-space: nowrap;
+      }
+
+      .admin-trigger-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 5px;
+        border: 1px solid rgba(232, 196, 94, 0.72);
+        background: linear-gradient(180deg, #5a1828 0%, #370c16 100%);
+        color: #fae08c;
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 240, 190, 0.18);
+        transition: filter 120ms ease, border-color 120ms ease, transform 100ms ease;
+      }
+
+      .admin-trigger-btn:hover {
+        filter: brightness(1.16);
+        border-color: #f8df89;
+      }
+
+      .admin-trigger-btn:active {
+        transform: translateY(1px);
+      }
+
+      .admin-trigger-btn:focus-visible {
+        outline: 2px solid #f4d374;
+        outline-offset: 2px;
+      }
+
+      .admin-trigger-btn__icon {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
       }
 
       .legend-item {
@@ -1602,8 +1729,13 @@
         }
 
         .brand-group,
-        .legend-strip {
+        .top-bar__right {
           justify-self: center;
+        }
+
+        .top-bar__right {
+          flex-wrap: wrap;
+          justify-content: center;
         }
 
         .brand-group {
@@ -1629,10 +1761,976 @@
           transition: none !important;
         }
       }
+
+      /* ======================================================================
+         9. PANTALLA DE INICIO DE SESIÓN (LOGIN MILITAR DE PANTALLA COMPLETA)
+         ====================================================================== */
+      body:not(.is-authenticated) {
+        padding: 0;
+        overflow: hidden;
+        background-color: #ffffff;
+      }
+
+      body:not(.is-authenticated) .auditorium-frame,
+      body:not(.is-authenticated) .guests-tab,
+      body:not(.is-authenticated) .guests-drawer,
+      body:not(.is-authenticated) .guests-drawer-backdrop,
+      body:not(.is-authenticated) .seat-tooltip,
+      body:not(.is-authenticated) .modal-backdrop {
+        display: none !important;
+      }
+
+      .login-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(24px, 3.5vw, 48px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        background:
+          radial-gradient(ellipse 72% 72% at 68% 48%, #ffffff 0%, #f9f7f3 52%, #ece7de 100%);
+        text-transform: uppercase;
+      }
+
+      /* Marco arquitectónico blanco con relieve tridimensional */
+      .login-screen::before {
+        content: "";
+        position: fixed;
+        inset: 18px;
+        border-radius: 12px;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.94) 0%,
+            rgba(250, 248, 244, 0.72) 48%,
+            rgba(240, 235, 226, 0.65) 100%
+          );
+        border: 1px solid rgba(196, 160, 68, 0.34);
+        box-shadow:
+          inset 2px 2px 0 rgba(255, 255, 255, 0.98),
+          inset -2px -2px 6px rgba(138, 122, 98, 0.16),
+          0 16px 40px rgba(72, 58, 42, 0.1),
+          0 2px 6px rgba(72, 58, 42, 0.08);
+      }
+
+      /* Segundo filete interior en bajorrelieve */
+      .login-screen::after {
+        content: "";
+        position: fixed;
+        inset: 28px;
+        border-radius: 8px;
+        pointer-events: none;
+        z-index: 0;
+        border: 1px solid rgba(255, 255, 255, 0.92);
+        box-shadow:
+          inset 1px 1px 3px rgba(138, 122, 98, 0.14),
+          inset -1px -1px 2px rgba(255, 255, 255, 0.95);
+      }
+
+      .login-screen.is-hidden {
+        display: none;
+      }
+
+      .login-layout {
+        position: relative;
+        z-index: 2;
+        width: min(100%, 1240px);
+        display: grid;
+        grid-template-columns: minmax(340px, 420px) 1px minmax(340px, 1fr);
+        align-items: center;
+        gap: clamp(28px, 4.2vw, 64px);
+        padding: clamp(16px, 2vw, 28px) clamp(18px, 3vw, 44px);
+      }
+
+      .login-divider {
+        width: 1px;
+        height: min(64vh, 460px);
+        background: linear-gradient(
+          180deg,
+          transparent 0%,
+          rgba(186, 148, 56, 0.55) 18%,
+          rgba(186, 148, 56, 0.65) 50%,
+          rgba(186, 148, 56, 0.55) 82%,
+          transparent 100%
+        );
+        box-shadow: 1px 0 0 rgba(255, 255, 255, 0.95);
+      }
+
+      .login-emblem-showcase {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(16px, 2.5vw, 34px);
+        border-radius: 14px;
+        background: radial-gradient(
+          ellipse 78% 74% at 50% 48%,
+          rgba(255, 255, 255, 0.96) 0%,
+          rgba(247, 244, 238, 0.72) 66%,
+          rgba(238, 232, 222, 0.25) 100%
+        );
+        box-shadow:
+          inset 2px 2px 0 rgba(255, 255, 255, 0.98),
+          inset -3px -3px 10px rgba(132, 116, 92, 0.14),
+          0 14px 32px rgba(64, 52, 38, 0.08);
+        border: 1px solid rgba(196, 160, 68, 0.24);
+        user-select: none;
+      }
+
+      .login-emblem-showcase__img {
+        width: min(100%, 660px);
+        max-height: 74vh;
+        height: auto;
+        display: block;
+        object-fit: contain;
+        filter:
+          drop-shadow(0 -2px 2px rgba(255, 255, 255, 0.85))
+          drop-shadow(0 5px 7px rgba(32, 24, 16, 0.28))
+          drop-shadow(0 18px 28px rgba(32, 24, 16, 0.22))
+          contrast(1.04)
+          saturate(1.04);
+      }
+
+      .login-card {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        background: linear-gradient(
+          135deg,
+          #360c15 0%,
+          #3b0e18 52%,
+          #40101b 100%
+        );
+        border: 1.5px solid rgba(212, 175, 55, 0.78);
+        border-top: 3px solid #e6c15a;
+        border-radius: 9px;
+        box-shadow:
+          0 24px 52px rgba(34, 12, 16, 0.3),
+          0 8px 18px rgba(34, 12, 16, 0.18),
+          inset 0 1px 0 rgba(255, 242, 198, 0.24);
+        overflow: hidden;
+      }
+
+      .login-card__header {
+        padding: 22px 26px 16px;
+        text-align: center;
+        background: linear-gradient(135deg, #360c15 0%, #3b0e18 52%, #40101b 100%);
+        border-bottom: 1.5px solid rgba(212, 175, 55, 0.55);
+      }
+
+      .login-card__emblem {
+        height: 58px;
+        width: auto;
+        display: block;
+        margin: 0 auto 10px;
+        object-fit: contain;
+        -webkit-mask-image: radial-gradient(
+          ellipse 66% 80% at 50% 50%,
+          #000 58%,
+          transparent 100%
+        );
+        mask-image: radial-gradient(
+          ellipse 66% 80% at 50% 50%,
+          #000 58%,
+          transparent 100%
+        );
+        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+      }
+
+      .login-card__title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.34rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #f4d374;
+        background: linear-gradient(
+          180deg,
+          #fff7d1 0%,
+          #f6d46b 30%,
+          #d29b24 58%,
+          #fae290 80%,
+          #a97112 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter:
+          drop-shadow(0 1px 0 #7b510b)
+          drop-shadow(0 2px 0 #4d2f04)
+          drop-shadow(0 4px 5px rgba(10, 2, 4, 0.8));
+      }
+
+      .login-card__subtitle {
+        margin: 6px 0 0;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: #f4d478;
+        text-shadow:
+          0 -0.5px 0 rgba(255, 248, 214, 0.55),
+          0 1px 0 #7b510b,
+          0 2px 3px rgba(10, 2, 4, 0.88);
+      }
+
+      .login-form {
+        padding: 22px 26px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .login-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .login-label {
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: #f6d77c;
+        text-shadow:
+          0 -0.5px 0 rgba(255, 248, 214, 0.55),
+          0 1px 0 #7b510b,
+          0 2px 3px rgba(10, 2, 4, 0.9);
+      }
+
+      .login-input {
+        width: 100%;
+        height: 44px;
+        padding: 0 13px;
+        border-radius: 5px;
+        border: 1px solid rgba(212, 175, 55, 0.52);
+        background-color: #24070e;
+        color: #f8dc84;
+        font-family: var(--font-mono);
+        font-size: 0.92rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-shadow:
+          0 1px 0 #6e4708,
+          0 2px 3px rgba(8, 2, 3, 0.9);
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+        transition: border-color 130ms ease, background-color 130ms ease, box-shadow 130ms ease;
+      }
+
+      .login-input::placeholder {
+        color: rgba(244, 211, 116, 0.56);
+        font-weight: 600;
+        text-shadow: 0 1px 2px rgba(8, 2, 3, 0.75);
+      }
+
+      .login-input:focus {
+        outline: none;
+        border-color: #f4d374;
+        background-color: #2b0912;
+        box-shadow:
+          inset 0 2px 5px rgba(0, 0, 0, 0.45),
+          0 0 0 2px rgba(244, 211, 116, 0.28);
+      }
+
+      .login-error {
+        display: none;
+        padding: 10px 12px;
+        border-radius: 5px;
+        border: 1px solid #ef4444;
+        background-color: rgba(153, 27, 27, 0.42);
+        color: #ff9c9c;
+        font-family: var(--font-display);
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-align: center;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+      }
+
+      .login-error.is-visible {
+        display: block;
+      }
+
+      .login-submit {
+        margin-top: 4px;
+        width: 100%;
+        height: 44px;
+        border-radius: 5px;
+        border: 1.5px solid #d4af37;
+        background: linear-gradient(180deg, #561626 0%, #360c15 55%, #27070f 100%);
+        color: #fae08c;
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-shadow:
+          0 -0.5px 0 rgba(255, 250, 224, 0.6),
+          0 1px 0 #7b510b,
+          0 2px 0 #4d2f04,
+          0 3px 4px rgba(8, 2, 3, 0.92);
+        cursor: pointer;
+        box-shadow:
+          0 6px 18px rgba(10, 2, 4, 0.48),
+          inset 0 1px 0 rgba(255, 240, 190, 0.24);
+        transition: filter 130ms ease, transform 110ms ease, border-color 130ms ease;
+      }
+
+      .login-submit:hover {
+        filter: brightness(1.14);
+        border-color: #f6d97e;
+      }
+
+      .login-submit:active {
+        transform: translateY(1px);
+      }
+
+      .login-submit:focus-visible {
+        outline: 2px solid #f4d374;
+        outline-offset: 2px;
+      }
+
+      @media (max-width: 960px) {
+        .login-screen::before {
+          inset: 10px;
+        }
+
+        .login-screen::after {
+          inset: 16px;
+        }
+
+        .login-layout {
+          grid-template-columns: 1fr;
+          justify-items: center;
+          gap: 24px;
+          padding: 16px 12px;
+        }
+
+        .login-divider {
+          display: none;
+        }
+
+        .login-card {
+          max-width: 420px;
+        }
+
+        .login-emblem-showcase {
+          width: min(100%, 460px);
+          padding: 18px;
+        }
+      }
+
+      /* ======================================================================
+         10. PANEL DE CONTROL ADMINISTRATIVO Y MODAL DE CONTRASEÑA MAESTRA
+         ====================================================================== */
+      .master-modal-dialog {
+        width: 100%;
+        max-width: 430px;
+        background: linear-gradient(180deg, #1b222c 0%, #131820 100%);
+        border: 1.5px solid rgba(212, 175, 55, 0.65);
+        border-top: 3px solid #d4af37;
+        border-radius: 8px;
+        box-shadow: 0 26px 64px rgba(0, 0, 0, 0.55);
+        overflow: hidden;
+        color: #edf1f7;
+      }
+
+      .master-modal-header {
+        padding: 16px 20px 14px;
+        background: linear-gradient(90deg, #320b13 0%, #4b1522 50%, #320b13 100%);
+        border-bottom: 1.5px solid rgba(212, 175, 55, 0.52);
+      }
+
+      .master-modal-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.06rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #f6d97e;
+      }
+
+      .master-modal-subtitle {
+        margin: 4px 0 0;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        color: #e4d8dc;
+      }
+
+      .master-modal-form {
+        padding: 18px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .master-modal-label {
+        font-family: var(--font-display);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #d6dde8;
+      }
+
+      .master-modal-input {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        border-radius: 5px;
+        border: 1px solid #3c485a;
+        background-color: #0e131a;
+        color: #f6d97e;
+        font-family: var(--font-mono);
+        font-size: 0.9rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+
+      .master-modal-input:focus {
+        outline: none;
+        border-color: #d4af37;
+        box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.24);
+      }
+
+      .master-modal-error {
+        display: none;
+        padding: 9px 11px;
+        border-radius: 5px;
+        border: 1px solid #ef4444;
+        background-color: rgba(185, 28, 28, 0.26);
+        color: #fca5a5;
+        font-family: var(--font-display);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-align: center;
+      }
+
+      .master-modal-error.is-visible {
+        display: block;
+      }
+
+      .master-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      .btn--dark-cancel {
+        background-color: #26303e;
+        border: 1px solid #49576b;
+        color: #e6ecf4;
+      }
+
+      .btn--dark-cancel:hover {
+        background-color: #313d4f;
+      }
+
+      /* MODAL GRANDE DEL PANEL DE CONTROL ADMINISTRATIVO */
+      .admin-backdrop {
+        z-index: 120;
+      }
+
+      .admin-dialog {
+        width: min(96vw, 880px);
+        max-height: 88vh;
+        background-color: #161c24;
+        border: 1.5px solid rgba(212, 175, 55, 0.62);
+        border-top: 3px solid #d4af37;
+        border-radius: 8px;
+        box-shadow: 0 28px 72px rgba(0, 0, 0, 0.62);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        color: #edf1f7;
+      }
+
+      .admin-header {
+        padding: 15px 22px;
+        background: linear-gradient(90deg, #320b13 0%, #4e1523 50%, #320b13 100%);
+        border-bottom: 2px solid rgba(212, 175, 55, 0.58);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-shrink: 0;
+      }
+
+      .admin-header__title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #f6d97e;
+      }
+
+      .admin-header__subtitle {
+        margin: 3px 0 0;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        color: #f0e4e8;
+      }
+
+      .admin-tabs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 22px;
+        background-color: #10151c;
+        border-bottom: 1px solid #2b3544;
+        flex-shrink: 0;
+        flex-wrap: wrap;
+      }
+
+      .admin-tab-btn {
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 5px;
+        border: 1px solid #334052;
+        background-color: #1b232e;
+        color: #c7d1df;
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        cursor: pointer;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+      }
+
+      .admin-tab-btn:hover {
+        background-color: #253040;
+        color: #ffffff;
+      }
+
+      .admin-tab-btn.is-active {
+        background: linear-gradient(180deg, #4f1624 0%, #370d17 100%);
+        border-color: #d4af37;
+        color: #f8de88;
+      }
+
+      .admin-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 18px 22px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .admin-panel-section {
+        display: none;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .admin-panel-section.is-active {
+        display: flex;
+      }
+
+      .admin-card {
+        background-color: #1d2530;
+        border: 1px solid #303b4d;
+        border-radius: 7px;
+        padding: 15px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .admin-card--danger {
+        border-color: rgba(239, 68, 68, 0.55);
+        background-color: rgba(127, 29, 29, 0.16);
+      }
+
+      .admin-card__title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 0.88rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #f4d374;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .admin-card__title--danger {
+        color: #fca5a5;
+      }
+
+      .admin-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .admin-form-grid--full {
+        grid-column: 1 / -1;
+      }
+
+      .admin-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .admin-label {
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        color: #cbd4e1;
+      }
+
+      .admin-input,
+      .admin-select {
+        width: 100%;
+        height: 38px;
+        padding: 0 11px;
+        border-radius: 5px;
+        border: 1px solid #3c485b;
+        background-color: #10151d;
+        color: #f4f7fb;
+        font-family: var(--font-body);
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+
+      .admin-input::placeholder {
+        color: #6b7a90;
+      }
+
+      .admin-input:focus,
+      .admin-select:focus {
+        outline: none;
+        border-color: #d4af37;
+      }
+
+      .admin-form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+
+      .admin-search-input {
+        max-width: 280px;
+      }
+
+      .admin-feedback {
+        font-family: var(--font-display);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        min-height: 18px;
+      }
+
+      .admin-feedback--ok {
+        color: #a3d977;
+      }
+
+      .admin-feedback--err {
+        color: #fca5a5;
+      }
+
+      .admin-list-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .admin-list {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #2d3748;
+        border-radius: 6px;
+        background-color: #11161f;
+      }
+
+      .admin-list-row {
+        padding: 9px 12px;
+        border-bottom: 1px solid #222b38;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .admin-list-row:last-child {
+        border-bottom: none;
+      }
+
+      .admin-list-row__info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .admin-list-row__main {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #f4f7fb;
+        line-height: 1.25;
+      }
+
+      .admin-list-row__sub {
+        font-size: 0.69rem;
+        color: #9ba8bc;
+        line-height: 1.25;
+      }
+
+      .admin-list-row__meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .admin-pill {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 3px 7px;
+        border-radius: 4px;
+      }
+
+      .admin-pill--seat {
+        background-color: #4b6928;
+        color: #ffffff;
+      }
+
+      .admin-pill--locked {
+        background-color: rgba(212, 175, 55, 0.2);
+        border: 1px solid rgba(212, 175, 55, 0.55);
+        color: #f6d97e;
+      }
+
+      .btn--sm {
+        height: 30px;
+        padding: 0 11px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+
+      .btn--danger-solid {
+        background: linear-gradient(180deg, #b91c1c 0%, #8f1414 100%);
+        border: 1px solid #ef4444;
+        color: #ffffff;
+      }
+
+      .btn--danger-solid:hover {
+        filter: brightness(1.12);
+      }
+
+      .btn--disabled {
+        background-color: #252f3d;
+        border: 1px solid #3c485a;
+        color: #7d8ba0;
+        cursor: not-allowed;
+      }
+
+      .admin-settings-text {
+        margin: 0;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        color: #d6dde8;
+      }
+
+      .admin-confirm-box {
+        display: none;
+        padding: 12px 14px;
+        border-radius: 6px;
+        border: 1px solid #ef4444;
+        background-color: rgba(153, 27, 27, 0.34);
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .admin-confirm-box.is-visible {
+        display: flex;
+      }
+
+      .admin-confirm-box__text {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #fecaca;
+      }
+
+      .admin-confirm-box__actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 720px) {
+        .admin-form-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* ======================================================================
+         11. BARRA INFERIOR Y BOTÓN DE CERRAR SESIÓN (DORADO CON RELIEVE)
+         ====================================================================== */
+      .auditorium-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 4px 20px 14px;
+        flex-shrink: 0;
+      }
+
+      .logout-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 18px;
+        border-radius: 6px;
+        border: 1.5px solid #d4af37;
+        background: linear-gradient(180deg, #561626 0%, #360c15 55%, #27070f 100%);
+        color: #fae08c;
+        font-family: var(--font-display);
+        font-size: 0.84rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow:
+          0 5px 14px rgba(18, 4, 7, 0.34),
+          inset 0 1px 0 rgba(255, 240, 190, 0.28);
+        transition:
+          filter 140ms ease,
+          transform 110ms ease,
+          border-color 140ms ease,
+          box-shadow 140ms ease;
+      }
+
+      .logout-btn__text {
+        color: #fae08c;
+        text-shadow:
+          0 -0.5px 0 rgba(255, 250, 224, 0.72),
+          0 1px 0 #7b510b,
+          0 2px 0 #4d2f04,
+          0 3px 4px rgba(8, 2, 3, 0.94);
+      }
+
+      .logout-btn__icon {
+        width: 15px;
+        height: 15px;
+        color: #fae08c;
+        filter: drop-shadow(0 1px 0 #6c4608) drop-shadow(0 2px 3px rgba(8, 2, 3, 0.85));
+        flex-shrink: 0;
+      }
+
+      .logout-btn:hover {
+        filter: brightness(1.14);
+        border-color: #f6d97e;
+        box-shadow:
+          0 7px 18px rgba(18, 4, 7, 0.44),
+          inset 0 1px 0 rgba(255, 244, 200, 0.36);
+      }
+
+      .logout-btn:active {
+        transform: translateY(1px);
+      }
+
+      .logout-btn:focus-visible {
+        outline: 2px solid #f4d374;
+        outline-offset: 2px;
+      }
     </style>
   </head>
 
   <body>
+    <!-- Pantalla de inicio de sesión (oculta toda la aplicación hasta autenticar) -->
+    <section
+      id="login-screen"
+      class="login-screen"
+      aria-label="INICIO DE SESIÓN DEL SISTEMA"
+    >
+      <div class="login-layout">
+        <!-- LATERAL IZQUIERDO: CUADRO DE ACCESO -->
+        <div class="login-card">
+          <div class="login-card__header">
+            <img
+              src="/assets/aistudio/image_22ee2d64.png"
+              alt="EMBLEMA INSTITUCIONAL"
+              class="login-card__emblem"
+              referrerpolicy="no-referrer"
+            />
+            <h1 class="login-card__title">SISTEMA DE ASIGNACIÓN ECEME</h1>
+            <p class="login-card__subtitle">PARANINFO "LIBERTAD" · CONTROL DE ACCESO</p>
+          </div>
+
+          <form id="login-form" class="login-form" novalidate>
+            <div class="login-field">
+              <label for="login-user" class="login-label">USUARIO</label>
+              <input
+                id="login-user"
+                name="usuario"
+                type="text"
+                class="login-input"
+                placeholder="INGRESE USUARIO"
+                autocomplete="username"
+                required
+              />
+            </div>
+
+            <div class="login-field">
+              <label for="login-pass" class="login-label">CONTRASEÑA</label>
+              <input
+                id="login-pass"
+                name="contrasena"
+                type="password"
+                class="login-input"
+                placeholder="INGRESE CONTRASEÑA"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+
+            <div id="login-error" class="login-error" role="alert">
+              CREDENCIALES INCORRECTAS
+            </div>
+
+            <button id="login-submit" type="submit" class="login-submit">
+              INGRESAR
+            </button>
+          </form>
+        </div>
+
+        <!-- SEPARADOR VERTICAL DORADO -->
+        <div class="login-divider" aria-hidden="true"></div>
+
+        <!-- LATERAL DERECHO: EMBLEMA INSTITUCIONAL EN RELIEVE -->
+        <div class="login-emblem-showcase">
+          <img
+            src="/assets/aistudio/emblema_eceme_relieve.png"
+            alt="EMBLEMA INSTITUCIONAL — SER ANTES QUE PARECER"
+            class="login-emblem-showcase__img"
+            referrerpolicy="no-referrer"
+          />
+        </div>
+      </div>
+    </section>
+
     <!-- Pestaña fija lateral izquierda para desplegar el widget de invitados -->
     <button
       id="guests-tab-btn"
@@ -1738,21 +2836,47 @@
           />
         </div>
 
-        <div class="legend-strip" aria-label="LEYENDA DE ESTADOS Y OCUPACIÓN">
-          <span class="legend-item">
-            <span class="legend-swatch legend-swatch--free" aria-hidden="true"></span>
-            LIBRE
-          </span>
-          <span class="legend-sep" aria-hidden="true">·</span>
-          <span class="legend-item">
-            <span class="legend-swatch legend-swatch--occupied" aria-hidden="true"></span>
-            OCUPADO
-          </span>
-          <span class="legend-sep" aria-hidden="true">·</span>
-          <span>
-            OCUPACIÓN:
-            <span id="occupancy-counter" class="occupancy-count">0 / 224</span>
-          </span>
+        <div class="top-bar__right">
+          <div class="legend-strip" aria-label="LEYENDA DE ESTADOS Y OCUPACIÓN">
+            <span class="legend-item">
+              <span class="legend-swatch legend-swatch--free" aria-hidden="true"></span>
+              LIBRE
+            </span>
+            <span class="legend-sep" aria-hidden="true">·</span>
+            <span class="legend-item">
+              <span class="legend-swatch legend-swatch--occupied" aria-hidden="true"></span>
+              OCUPADO
+            </span>
+            <span class="legend-sep" aria-hidden="true">·</span>
+            <span>
+              OCUPACIÓN:
+              <span id="occupancy-counter" class="occupancy-count">0 / 224</span>
+            </span>
+          </div>
+
+          <button
+            id="btn-admin-panel"
+            type="button"
+            class="admin-trigger-btn"
+            aria-label="ABRIR PANEL DE CONTROL ADMINISTRATIVO"
+          >
+            <svg
+              class="admin-trigger-btn__icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+              />
+            </svg>
+            <span>PANEL DE CONTROL</span>
+          </button>
         </div>
       </header>
 
@@ -1851,6 +2975,32 @@
           </div>
         </section>
       </div>
+
+      <!-- Barra inferior derecha: Botón de cierre de sesión en texto dorado con relieve -->
+      <footer class="auditorium-footer">
+        <button
+          id="btn-logout"
+          type="button"
+          class="logout-btn"
+          aria-label="CERRAR SESIÓN DEL SISTEMA"
+        >
+          <svg
+            class="logout-btn__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span class="logout-btn__text">CERRAR SESIÓN</span>
+        </button>
+      </footer>
     </main>
 
     <!-- Tooltip flotante para mostrar CARGO y NOMBRE totalmente en mayúsculas -->
@@ -1964,20 +3114,366 @@
       </div>
     </div>
 
-    <script>
+    <!-- Modal de seguridad: Contraseña Maestra para abrir el Panel de Control -->
+    <div
+      id="master-auth-backdrop"
+      class="modal-backdrop admin-backdrop"
+      aria-hidden="true"
+    >
+      <div
+        class="master-modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="master-auth-title"
+      >
+        <div class="master-modal-header">
+          <h2 id="master-auth-title" class="master-modal-title">
+            ACCESO ADMINISTRATIVO RESTRINGIDO
+          </h2>
+          <p class="master-modal-subtitle">
+            INGRESE LA CONTRASEÑA MAESTRA PARA CONTINUAR
+          </p>
+        </div>
+
+        <form id="master-auth-form" class="master-modal-form" novalidate>
+          <div class="admin-field">
+            <label for="master-password-input" class="master-modal-label">
+              CONTRASEÑA MAESTRA
+            </label>
+            <input
+              id="master-password-input"
+              type="password"
+              class="master-modal-input"
+              placeholder="INGRESE CONTRASEÑA MAESTRA"
+              autocomplete="off"
+              required
+            />
+          </div>
+
+          <div id="master-auth-error" class="master-modal-error" role="alert">
+            CONTRASEÑA MAESTRA INCORRECTA
+          </div>
+
+          <div class="master-modal-actions">
+            <button
+              id="master-auth-cancel"
+              type="button"
+              class="btn btn--dark-cancel"
+            >
+              CANCELAR
+            </button>
+            <button type="submit" class="btn btn--primary">
+              VERIFICAR
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal grande del Panel de Control Administrativo -->
+    <div
+      id="admin-panel-backdrop"
+      class="modal-backdrop admin-backdrop"
+      aria-hidden="true"
+    >
+      <div
+        class="admin-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-panel-title"
+      >
+        <div class="admin-header">
+          <div>
+            <h2 id="admin-panel-title" class="admin-header__title">
+              PANEL DE CONTROL ADMINISTRATIVO
+            </h2>
+            <p class="admin-header__subtitle">
+              SISTEMA DE ASIGNACIÓN ECEME · PARANINFO "LIBERTAD"
+            </p>
+          </div>
+          <button
+            id="admin-panel-close"
+            type="button"
+            class="guests-drawer__close"
+            aria-label="CERRAR PANEL DE CONTROL"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="admin-tabs" role="tablist" aria-label="SECCIONES DEL PANEL DE CONTROL">
+          <button
+            type="button"
+            role="tab"
+            class="admin-tab-btn is-active"
+            data-admin-tab="guests"
+            aria-selected="true"
+          >
+            GESTIÓN DE INVITADOS
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="admin-tab-btn"
+            data-admin-tab="users"
+            aria-selected="false"
+          >
+            GESTIÓN DE USUARIOS
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="admin-tab-btn"
+            data-admin-tab="settings"
+            aria-selected="false"
+          >
+            AJUSTES
+          </button>
+        </div>
+
+        <div class="admin-body">
+          <!-- PESTAÑA 1: GESTIÓN DE INVITADOS -->
+          <section
+            id="admin-tab-guests"
+            class="admin-panel-section is-active"
+            role="tabpanel"
+          >
+            <div class="admin-card">
+              <h3 class="admin-card__title">AÑADIR NUEVO INVITADO</h3>
+              <form id="admin-add-guest-form" novalidate>
+                <div class="admin-form-grid">
+                  <div class="admin-field">
+                    <label for="admin-guest-nombre" class="admin-label">
+                      GRADO Y NOMBRE
+                    </label>
+                    <input
+                      id="admin-guest-nombre"
+                      type="text"
+                      class="admin-input"
+                      placeholder="EJ. SR. CNL. DAEN. JUAN PÉREZ LÓPEZ"
+                      autocomplete="off"
+                      required
+                    />
+                  </div>
+                  <div class="admin-field">
+                    <label for="admin-guest-cargo" class="admin-label">
+                      CARGO
+                    </label>
+                    <input
+                      id="admin-guest-cargo"
+                      type="text"
+                      class="admin-input"
+                      placeholder="EJ. DIRECTOR GENERAL DE OPERACIONES"
+                      autocomplete="off"
+                      required
+                    />
+                  </div>
+                  <div class="admin-field admin-form-grid--full">
+                    <label for="admin-guest-categoria" class="admin-label">
+                      CATEGORÍA PROTOCOLAR
+                    </label>
+                    <select id="admin-guest-categoria" class="admin-select">
+                      <option value="AUTORIDADES POLÍTICAS">AUTORIDADES POLÍTICAS</option>
+                      <option value="AGREGADOS MILITARES EN EL ESTADO PLURINACIONAL DE BOLIVIA">
+                        AGREGADOS MILITARES EN EL ESTADO PLURINACIONAL DE BOLIVIA
+                      </option>
+                      <option value="COMANDO EN JEFE DE LAS FF.AA.">
+                        COMANDO EN JEFE DE LAS FF.AA.
+                      </option>
+                      <option value="COMANDO GENERAL DEL EJÉRCITO">
+                        COMANDO GENERAL DEL EJÉRCITO
+                      </option>
+                      <option value="ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO">
+                        ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO
+                      </option>
+                      <option value="ESTADO MAYOR ESPECIAL DEL EJÉRCITO">
+                        ESTADO MAYOR ESPECIAL DEL EJÉRCITO
+                      </option>
+                      <option value="FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES">
+                        FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES
+                      </option>
+                      <option value="GRANDES UNIDADES DE COMBATE DEL EJÉRCITO">
+                        GRANDES UNIDADES DE COMBATE DEL EJÉRCITO
+                      </option>
+                      <option value="REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA">
+                        REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA
+                      </option>
+                      <option value="INVITADOS ESPECIALES" selected>
+                        INVITADOS ESPECIALES
+                      </option>
+                    </select>
+                  </div>
+                </div>
+                <div class="admin-form-footer">
+                  <div id="admin-guest-feedback" class="admin-feedback"></div>
+                  <button type="submit" class="btn btn--primary btn--sm">
+                    AÑADIR INVITADO
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="admin-card">
+              <div class="admin-list-toolbar">
+                <h3 class="admin-card__title">
+                  <span>INVITADOS ACTUALES</span>
+                  <span id="admin-guests-count" class="admin-pill admin-pill--locked">
+                    123 REGISTRADOS
+                  </span>
+                </h3>
+                <input
+                  id="admin-guests-search"
+                  type="search"
+                  class="admin-input admin-search-input"
+                  placeholder="FILTRAR INVITADOS..."
+                  autocomplete="off"
+                />
+              </div>
+              <div id="admin-guests-list" class="admin-list"></div>
+            </div>
+          </section>
+
+          <!-- PESTAÑA 2: GESTIÓN DE USUARIOS -->
+          <section
+            id="admin-tab-users"
+            class="admin-panel-section"
+            role="tabpanel"
+          >
+            <div class="admin-card">
+              <h3 class="admin-card__title">AÑADIR NUEVO USUARIO</h3>
+              <form id="admin-add-user-form" novalidate>
+                <div class="admin-form-grid">
+                  <div class="admin-field">
+                    <label for="admin-new-username" class="admin-label">
+                      USUARIO
+                    </label>
+                    <input
+                      id="admin-new-username"
+                      type="text"
+                      class="admin-input"
+                      placeholder="EJ. OPERADOR1"
+                      autocomplete="off"
+                      required
+                    />
+                  </div>
+                  <div class="admin-field">
+                    <label for="admin-new-password" class="admin-label">
+                      CONTRASEÑA
+                    </label>
+                    <input
+                      id="admin-new-password"
+                      type="password"
+                      class="admin-input"
+                      placeholder="INGRESE CONTRASEÑA"
+                      autocomplete="new-password"
+                      required
+                    />
+                  </div>
+                </div>
+                <div class="admin-form-footer">
+                  <div id="admin-user-feedback" class="admin-feedback"></div>
+                  <button type="submit" class="btn btn--primary btn--sm">
+                    CREAR USUARIO
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="admin-card">
+              <h3 class="admin-card__title">
+                <span>USUARIOS REGISTRADOS</span>
+                <span id="admin-users-count" class="admin-pill admin-pill--locked">
+                  1 USUARIO
+                </span>
+              </h3>
+              <div id="admin-users-list" class="admin-list"></div>
+            </div>
+          </section>
+
+          <!-- PESTAÑA 3: AJUSTES (LIMPIEZA DEL AUDITORIO) -->
+          <section
+            id="admin-tab-settings"
+            class="admin-panel-section"
+            role="tabpanel"
+          >
+            <div class="admin-card admin-card--danger">
+              <h3 class="admin-card__title admin-card__title--danger">
+                LIMPIEZA Y REINICIO DEL AUDITORIO
+              </h3>
+              <p id="admin-settings-summary" class="admin-settings-text">
+                ACTUALMENTE HAY 0 ASIENTOS ASIGNADOS DE 224 LUGARES DISPONIBLES.
+                ESTA ACCIÓN LIBERARÁ TODAS LAS SILLAS DE LA MESA PRINCIPAL Y DEL
+                BLOQUE DE BUTACAS, MANTENIENDO INTACTA LA LISTA DE INVITADOS Y
+                LOS USUARIOS REGISTRADOS.
+              </p>
+
+              <div>
+                <button
+                  id="btn-reset-auditorium-ask"
+                  type="button"
+                  class="btn btn--danger-solid"
+                >
+                  RESETEAR TODO EL AUDITORIO
+                </button>
+              </div>
+
+              <div id="admin-reset-confirm" class="admin-confirm-box" role="alert">
+                <p class="admin-confirm-box__text">
+                  ¿CONFIRMA QUE DESEA LIBERAR TODAS LAS SILLAS ASIGNADAS DEL
+                  AUDITORIO? ESTA ACCIÓN NO SE PUEDE DESHACER.
+                </p>
+                <div class="admin-confirm-box__actions">
+                  <button
+                    id="btn-reset-auditorium-cancel"
+                    type="button"
+                    class="btn btn--dark-cancel btn--sm"
+                  >
+                    CANCELAR
+                  </button>
+                  <button
+                    id="btn-reset-auditorium-confirm"
+                    type="button"
+                    class="btn btn--danger-solid btn--sm"
+                  >
+                    SÍ, RESETEAR TODO
+                  </button>
+                </div>
+              </div>
+
+              <div id="admin-settings-feedback" class="admin-feedback"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
       /* ======================================================================
          LÓGICA DE ASIGNACIÓN DE ASIENTOS — PARANINFO "LIBERTAD"
-         BASE DE DATOS LOCAL DE INVITADOS + ALMACENAMIENTO EN LOCALSTORAGE.
+         SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE FIRESTORE (SDK V10 CDN).
          TODOS LOS DATOS Y TEXTOS SE MANEJAN ESTRICTAMENTE EN MAYÚSCULAS.
          ====================================================================== */
       (function () {
         "use strict";
 
-        // CLAVE DE ALMACENAMIENTO LOCAL EN LOCALSTORAGE
-        const STORAGE_KEY = "auditorio_asientos_v1";
+        // REFERENCIA AL PUENTE DE FIREBASE INICIALIZADO EN <HEAD>
+        const fb = window.__ECEME_FIREBASE__ || {
+          isConfigured: false,
+          db: null,
+          auth: null,
+          api: null,
+        };
 
-        // BASE DE DATOS LOCAL DE INVITADOS (ARREGLO DE OBJETOS JSON EN MAYÚSCULAS)
-        const INVITADOS = [
+        // COLECCIONES DE CLOUD FIRESTORE
+        const COL_ASIENTOS = "asientos";
+        const COL_INVITADOS = "invitados";
+        const COL_USUARIOS = "usuarios";
+        const COL_CONFIG = "configuracion";
+        const DOC_SEED_STATE = "estado_inicial";
+        const MASTER_PASSWORD = "SUPERADMIN";
+
+        // BASE DE DATOS ORIGINAL DE INVITADOS (SE CARGA AUTOMÁTICAMENTE A FIRESTORE SI LA COLECCIÓN ESTÁ VACÍA)
+        const DEFAULT_INVITADOS = [
           // AUTORIDADES POLÍTICAS
           {
             ID: "INV-001",
@@ -2735,14 +4231,22 @@
             NOMBRE: "SR. CNL. DAEN. GIOVANNI BARRERA TEJERINA",
             CARGO: "JEFE SECCIÓN DESTINOS DEL DPTO. I – PERS",
           },
-        ].map((item) => ({
+        ].map((item, idx) => ({
           ID: item.ID.toUpperCase(),
           CATEGORIA: item.CATEGORIA.toUpperCase(),
           NOMBRE: item.NOMBRE.toUpperCase(),
           CARGO: item.CARGO.toUpperCase(),
+          ORDEN: idx + 1,
         }));
 
-        const GUEST_MAP = new Map(INVITADOS.map((g) => [g.ID, g]));
+        let INVITADOS = DEFAULT_INVITADOS.map((item) => ({ ...item }));
+        let GUEST_MAP = new Map();
+
+        function rebuildGuestMap() {
+          GUEST_MAP = new Map(INVITADOS.map((g) => [g.ID, g]));
+        }
+
+        rebuildGuestMap();
 
         // CONFIGURACIÓN ESTRUCTURAL EXACTA DEL AUDITORIO (224 LUGARES TOTALES)
         const HEAD_TABLE_COUNT = 11; // MP-01 A MP-11 (MP-06 ES PRESIDENCIA CENTRAL)
@@ -2798,11 +4302,13 @@
           document.querySelectorAll(".guests-drawer__filters .filter-btn")
         );
 
-        // ESTADO EN MEMORIA
-        let assignments = loadAssignments();
+        // ESTADO EN MEMORIA (SINCRONIZADO EN TIEMPO REAL CON FIREBASE FIRESTORE)
+        let assignments = {};
         let activeSeatId = null;
         let selectedGuestId = null;
         let lastTriggerButton = null;
+        let hoveredSeatId = null;
+        let hoveredSeatEl = null;
         let drawerFilter = "ALL";
         let highlightTimer = null;
 
@@ -2810,7 +4316,7 @@
         const seatRegistry = new Map();
 
         /* --------------------------------------------------------------------
-           UTILIDADES DE FORMATO (MAYÚSCULAS), BÚSQUEDA Y PERSISTENCIA
+           UTILIDADES DE FORMATO (MAYÚSCULAS), BÚSQUEDA Y CAPA FIREBASE
            -------------------------------------------------------------------- */
         function pad2(num) {
           return String(num).padStart(2, "0");
@@ -2829,7 +4335,6 @@
         function normalizeAssignmentRecord(record) {
           if (!record || typeof record !== "object") return null;
 
-          // FORMATO NUEVO CON INVITADO DE LA BASE DE DATOS LOCAL
           if (record.NOMBRE || record.CARGO) {
             return {
               guestId: record.guestId ? toUpper(record.guestId) : null,
@@ -2839,7 +4344,6 @@
             };
           }
 
-          // COMPATIBILIDAD CON REGISTROS ANTERIORES GUARDADOS EN LOCALSTORAGE
           if (record.gradoCargo || record.nombre || record.apellido) {
             const nombreCompuesto = toUpper(
               `${record.nombre || ""} ${record.apellido || ""}`
@@ -2855,32 +4359,133 @@
           return null;
         }
 
-        function loadAssignments() {
+        // AUTENTICACIÓN ANÓNIMA SILENCIOSA OPCIONAL (SIN GOOGLE SIGN-IN)
+        // SI EL USUARIO CONFIGURÓ REGLAS ABIERTAS/MODO PRUEBA O ANONYMOUS AUTH, AMBOS FUNCIONAN
+        async function ensureFirebaseAnonymousSession() {
+          if (!fb.isConfigured || !fb.auth || !fb.api) return;
+          if (fb.auth.currentUser) return;
           try {
-            const raw = window.localStorage.getItem(STORAGE_KEY);
-            if (!raw) return {};
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-              const normalized = {};
-              Object.keys(parsed).forEach((seatId) => {
-                const clean = normalizeAssignmentRecord(parsed[seatId]);
-                if (clean && (clean.NOMBRE || clean.CARGO)) {
-                  normalized[toUpper(seatId)] = clean;
-                }
-              });
-              return normalized;
-            }
+            await fb.api.signInAnonymously(fb.auth);
           } catch (error) {
-            console.warn("NO FUE POSIBLE LEER LOCALSTORAGE:", error);
+            // CONTINÚA CON CONEXIÓN DIRECTA A FIRESTORE SI ANONYMOUS AUTH NO ESTÁ HABILITADO
+            console.info(
+              "CONEXIÓN DIRECTA A FIRESTORE ACTIVA (SIN AUTH ANÓNIMA):",
+              error && error.code ? error.code : error
+            );
           }
-          return {};
         }
 
-        function persistAssignments() {
+        async function saveSeatAssignmentInCloud(seatId, record, previousSeatId) {
+          if (!fb.isConfigured || !fb.db || !fb.api) return;
           try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(assignments));
+            const payload = {
+              guestId: record.guestId ? toUpper(record.guestId) : null,
+              NOMBRE: toUpper(record.NOMBRE),
+              CARGO: toUpper(record.CARGO),
+              CATEGORIA: toUpper(record.CATEGORIA || ""),
+              ACTUALIZADO_EN: Date.now(),
+            };
+
+            if (previousSeatId && previousSeatId !== seatId) {
+              const batch = fb.api.writeBatch(fb.db);
+              batch.delete(fb.api.doc(fb.db, COL_ASIENTOS, toUpper(previousSeatId)));
+              batch.set(fb.api.doc(fb.db, COL_ASIENTOS, toUpper(seatId)), payload);
+              await batch.commit();
+            } else {
+              await fb.api.setDoc(
+                fb.api.doc(fb.db, COL_ASIENTOS, toUpper(seatId)),
+                payload
+              );
+            }
           } catch (error) {
-            console.warn("NO FUE POSIBLE GUARDAR EN LOCALSTORAGE:", error);
+            console.error("ERROR AL GUARDAR ASIENTO EN FIREBASE:", error);
+          }
+        }
+
+        async function releaseSeatInCloud(seatId) {
+          if (!fb.isConfigured || !fb.db || !fb.api) return;
+          try {
+            await fb.api.deleteDoc(
+              fb.api.doc(fb.db, COL_ASIENTOS, toUpper(seatId))
+            );
+          } catch (error) {
+            console.error("ERROR AL LIBERAR ASIENTO EN FIREBASE:", error);
+          }
+        }
+
+        async function resetAllSeatsInCloud() {
+          if (!fb.isConfigured || !fb.db || !fb.api) return;
+          try {
+            const snapshot = await fb.api.getDocs(
+              fb.api.collection(fb.db, COL_ASIENTOS)
+            );
+            const docs = snapshot.docs;
+            const CHUNK_SIZE = 450;
+            for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
+              const batch = fb.api.writeBatch(fb.db);
+              docs.slice(i, i + CHUNK_SIZE).forEach((docSnap) => {
+                batch.delete(docSnap.ref);
+              });
+              await batch.commit();
+            }
+          } catch (error) {
+            console.error("ERROR AL RESETEAR AUDITORIO EN FIREBASE:", error);
+          }
+        }
+
+        async function saveGuestInCloud(guest) {
+          if (!fb.isConfigured || !fb.db || !fb.api) return;
+          try {
+            await fb.api.setDoc(
+              fb.api.doc(fb.db, COL_INVITADOS, toUpper(guest.ID)),
+              {
+                ID: toUpper(guest.ID),
+                CATEGORIA: toUpper(guest.CATEGORIA || "INVITADOS ESPECIALES"),
+                NOMBRE: toUpper(guest.NOMBRE),
+                CARGO: toUpper(guest.CARGO),
+                ORDEN: typeof guest.ORDEN === "number" ? guest.ORDEN : 0,
+              }
+            );
+          } catch (error) {
+            console.error("ERROR AL GUARDAR INVITADO EN FIREBASE:", error);
+          }
+        }
+
+        async function deleteGuestInCloud(guestId, seatToFree) {
+          if (!fb.isConfigured || !fb.db || !fb.api) return;
+          try {
+            const batch = fb.api.writeBatch(fb.db);
+            batch.delete(fb.api.doc(fb.db, COL_INVITADOS, toUpper(guestId)));
+            if (seatToFree) {
+              batch.delete(fb.api.doc(fb.db, COL_ASIENTOS, toUpper(seatToFree)));
+            }
+            await batch.commit();
+          } catch (error) {
+            console.error("ERROR AL ELIMINAR INVITADO EN FIREBASE:", error);
+          }
+        }
+
+        async function saveUserInCloud(user) {
+          if (!fb.isConfigured || !fb.db || !fb.api) return;
+          try {
+            const username = toUpper(user.USUARIO);
+            await fb.api.setDoc(fb.api.doc(fb.db, COL_USUARIOS, username), {
+              USUARIO: username,
+              CONTRASENA: toUpper(user.CONTRASENA),
+              PROTEGIDO: username === "ADMIN",
+            });
+          } catch (error) {
+            console.error("ERROR AL GUARDAR USUARIO EN FIREBASE:", error);
+          }
+        }
+
+        async function deleteUserInCloud(username) {
+          const cleanUser = toUpper(username);
+          if (!fb.isConfigured || !fb.db || !fb.api || cleanUser === "ADMIN") return;
+          try {
+            await fb.api.deleteDoc(fb.api.doc(fb.db, COL_USUARIOS, cleanUser));
+          } catch (error) {
+            console.error("ERROR AL ELIMINAR USUARIO EN FIREBASE:", error);
           }
         }
 
@@ -3054,6 +4659,9 @@
             return;
           }
 
+          hoveredSeatId = seatId;
+          hoveredSeatEl = targetEl;
+
           tooltipCargoEl.textContent = toUpper(occupant.CARGO);
           tooltipNombreEl.textContent = toUpper(occupant.NOMBRE);
           tooltipCodeEl.textContent = `ASIENTO: ${toUpper(seatId)}`;
@@ -3081,6 +4689,8 @@
         }
 
         function hideTooltip() {
+          hoveredSeatId = null;
+          hoveredSeatEl = null;
           tooltipEl.classList.remove("is-visible");
           tooltipEl.setAttribute("aria-hidden", "true");
         }
@@ -3412,7 +5022,7 @@
           guestSearchInput.focus();
         });
 
-        // GUARDAR ASIGNACIÓN DESDE LA LISTA DE INVITADOS
+        // GUARDAR ASIGNACIÓN DESDE LA LISTA DE INVITADOS (ESCRITURA EN FIREBASE)
         seatForm.addEventListener("submit", (event) => {
           event.preventDefault();
           if (!activeSeatId) return;
@@ -3425,38 +5035,44 @@
             return;
           }
 
+          const targetSeatId = activeSeatId;
           // SI EL INVITADO YA TENÍA OTRA SILLA, LIBERARLA AUTOMÁTICAMENTE PARA EVITAR DUPLICADOS
           const guestSeatMap = getGuestSeatMap();
           const previousSeatId = guestSeatMap.get(guest.ID);
-          if (previousSeatId && previousSeatId !== activeSeatId) {
+          if (previousSeatId && previousSeatId !== targetSeatId) {
             delete assignments[previousSeatId];
             syncSeatAppearance(previousSeatId);
           }
 
-          assignments[activeSeatId] = {
+          const newRecord = {
             guestId: guest.ID,
             NOMBRE: guest.NOMBRE,
             CARGO: guest.CARGO,
             CATEGORIA: guest.CATEGORIA,
           };
 
-          persistAssignments();
-          syncSeatAppearance(activeSeatId);
+          assignments[targetSeatId] = newRecord;
+
+          syncSeatAppearance(targetSeatId);
           updateOccupancyCounter();
           renderGuestsDrawer();
           closeModal();
+
+          saveSeatAssignmentInCloud(targetSeatId, newRecord, previousSeatId);
         });
 
-        // LIBERAR UN ASIENTO OCUPADO
+        // LIBERAR UN ASIENTO OCUPADO (ELIMINACIÓN EN FIREBASE)
         btnRelease.addEventListener("click", () => {
           if (!activeSeatId) return;
 
-          delete assignments[activeSeatId];
-          persistAssignments();
-          syncSeatAppearance(activeSeatId);
+          const targetSeatId = activeSeatId;
+          delete assignments[targetSeatId];
+          syncSeatAppearance(targetSeatId);
           updateOccupancyCounter();
           renderGuestsDrawer();
           closeModal();
+
+          releaseSeatInCloud(targetSeatId);
         });
 
         // CANCELAR Y CERRAR MODAL
@@ -3470,7 +5086,11 @@
 
         document.addEventListener("keydown", (event) => {
           if (event.key === "Escape") {
-            if (modalBackdrop.classList.contains("is-open")) {
+            if (masterAuthBackdrop.classList.contains("is-open")) {
+              closeMasterAuthModal();
+            } else if (adminPanelBackdrop.classList.contains("is-open")) {
+              closeAdminPanel();
+            } else if (modalBackdrop.classList.contains("is-open")) {
               closeModal();
             } else if (guestsDrawer.classList.contains("is-open")) {
               closeGuestsDrawer();
@@ -3482,8 +5102,707 @@
         window.addEventListener("resize", hideTooltip);
         window.addEventListener("scroll", hideTooltip, true);
 
-        // INICIALIZACIÓN DEL AUDITORIO
+        /* --------------------------------------------------------------------
+           CONTROL DE ACCESO (USUARIOS SINCRONIZADOS CON FIREBASE FIRESTORE)
+           -------------------------------------------------------------------- */
+        const DEFAULT_ADMIN_USER = {
+          USUARIO: "ADMIN",
+          CONTRASENA: "ECEME2026",
+          PROTEGIDO: true,
+        };
+
+        let users = [{ ...DEFAULT_ADMIN_USER }];
+
+        const loginScreen = document.getElementById("login-screen");
+        const loginForm = document.getElementById("login-form");
+        const loginUserInput = document.getElementById("login-user");
+        const loginPassInput = document.getElementById("login-pass");
+        const loginErrorEl = document.getElementById("login-error");
+
+        function clearLoginError() {
+          loginErrorEl.classList.remove("is-visible");
+        }
+
+        function showLoginError() {
+          loginErrorEl.textContent = "CREDENCIALES INCORRECTAS";
+          loginErrorEl.classList.add("is-visible");
+        }
+
+        loginUserInput.addEventListener("input", clearLoginError);
+        loginPassInput.addEventListener("input", clearLoginError);
+
+        loginForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+
+          const enteredUser = toUpper(loginUserInput.value);
+          const enteredPass = toUpper(loginPassInput.value);
+
+          const matchedUser = users.find(
+            (u) => u.USUARIO === enteredUser && u.CONTRASENA === enteredPass
+          );
+
+          if (matchedUser) {
+            clearLoginError();
+            loginScreen.classList.add("is-hidden");
+            loginScreen.setAttribute("aria-hidden", "true");
+            document.body.classList.add("is-authenticated");
+            loginForm.reset();
+
+            // INICIO DE SESIÓN ANÓNIMO INVISIBLE EN SEGUNDO PLANO (SIN GOOGLE)
+            await ensureFirebaseAnonymousSession();
+          } else {
+            showLoginError();
+            loginPassInput.value = "";
+            loginPassInput.focus();
+          }
+        });
+
+        const btnLogout = document.getElementById("btn-logout");
+
+        function logoutSession() {
+          hideTooltip();
+          if (modalBackdrop.classList.contains("is-open")) closeModal();
+          if (masterAuthBackdrop.classList.contains("is-open")) closeMasterAuthModal();
+          if (adminPanelBackdrop.classList.contains("is-open")) closeAdminPanel();
+          if (guestsDrawer.classList.contains("is-open")) closeGuestsDrawer();
+
+          document.body.classList.remove("is-authenticated");
+          loginScreen.classList.remove("is-hidden");
+          loginScreen.setAttribute("aria-hidden", "false");
+          clearLoginError();
+          loginForm.reset();
+
+          window.requestAnimationFrame(() => {
+            loginUserInput.focus();
+          });
+        }
+
+        btnLogout.addEventListener("click", logoutSession);
+
+        /* --------------------------------------------------------------------
+           PANEL DE CONTROL ADMINISTRATIVO (CONTRASEÑA MAESTRA + 3 PESTAÑAS)
+           -------------------------------------------------------------------- */
+        const btnAdminPanel = document.getElementById("btn-admin-panel");
+        const masterAuthBackdrop = document.getElementById("master-auth-backdrop");
+        const masterAuthForm = document.getElementById("master-auth-form");
+        const masterPasswordInput = document.getElementById("master-password-input");
+        const masterAuthError = document.getElementById("master-auth-error");
+        const masterAuthCancel = document.getElementById("master-auth-cancel");
+
+        const adminPanelBackdrop = document.getElementById("admin-panel-backdrop");
+        const adminPanelClose = document.getElementById("admin-panel-close");
+        const adminTabBtns = Array.from(document.querySelectorAll("[data-admin-tab]"));
+        const adminTabPanels = {
+          guests: document.getElementById("admin-tab-guests"),
+          users: document.getElementById("admin-tab-users"),
+          settings: document.getElementById("admin-tab-settings"),
+        };
+
+        // GESTIÓN DE INVITADOS
+        const adminAddGuestForm = document.getElementById("admin-add-guest-form");
+        const adminGuestNombre = document.getElementById("admin-guest-nombre");
+        const adminGuestCargo = document.getElementById("admin-guest-cargo");
+        const adminGuestCategoria = document.getElementById("admin-guest-categoria");
+        const adminGuestFeedback = document.getElementById("admin-guest-feedback");
+        const adminGuestsCount = document.getElementById("admin-guests-count");
+        const adminGuestsSearch = document.getElementById("admin-guests-search");
+        const adminGuestsList = document.getElementById("admin-guests-list");
+
+        // GESTIÓN DE USUARIOS
+        const adminAddUserForm = document.getElementById("admin-add-user-form");
+        const adminNewUsername = document.getElementById("admin-new-username");
+        const adminNewPassword = document.getElementById("admin-new-password");
+        const adminUserFeedback = document.getElementById("admin-user-feedback");
+        const adminUsersCount = document.getElementById("admin-users-count");
+        const adminUsersList = document.getElementById("admin-users-list");
+
+        // AJUSTES (RESETEO)
+        const adminSettingsSummary = document.getElementById("admin-settings-summary");
+        const btnResetAsk = document.getElementById("btn-reset-auditorium-ask");
+        const adminResetConfirm = document.getElementById("admin-reset-confirm");
+        const btnResetCancel = document.getElementById("btn-reset-auditorium-cancel");
+        const btnResetConfirm = document.getElementById("btn-reset-auditorium-confirm");
+        const adminSettingsFeedback = document.getElementById("admin-settings-feedback");
+
+        function setAdminFeedback(el, message, isError) {
+          el.textContent = toUpper(message);
+          el.classList.remove("admin-feedback--ok", "admin-feedback--err");
+          if (message) {
+            el.classList.add(isError ? "admin-feedback--err" : "admin-feedback--ok");
+          }
+        }
+
+        function openMasterAuthModal() {
+          hideTooltip();
+          masterPasswordInput.value = "";
+          masterAuthError.classList.remove("is-visible");
+          masterAuthBackdrop.classList.add("is-open");
+          masterAuthBackdrop.setAttribute("aria-hidden", "false");
+          window.requestAnimationFrame(() => {
+            masterPasswordInput.focus();
+          });
+        }
+
+        function closeMasterAuthModal() {
+          masterAuthBackdrop.classList.remove("is-open");
+          masterAuthBackdrop.setAttribute("aria-hidden", "true");
+          masterPasswordInput.value = "";
+          masterAuthError.classList.remove("is-visible");
+        }
+
+        function switchAdminTab(tabKey) {
+          adminTabBtns.forEach((btn) => {
+            const active = btn.dataset.adminTab === tabKey;
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          Object.entries(adminTabPanels).forEach(([key, panel]) => {
+            panel.classList.toggle("is-active", key === tabKey);
+          });
+          if (tabKey === "guests") renderAdminGuestsList();
+          if (tabKey === "users") renderAdminUsersList();
+          if (tabKey === "settings") updateAdminSettingsSummary();
+        }
+
+        function openAdminPanel() {
+          setAdminFeedback(adminGuestFeedback, "", false);
+          setAdminFeedback(adminUserFeedback, "", false);
+          setAdminFeedback(adminSettingsFeedback, "", false);
+          adminResetConfirm.classList.remove("is-visible");
+          adminGuestsSearch.value = "";
+          renderAdminGuestsList();
+          renderAdminUsersList();
+          updateAdminSettingsSummary();
+          switchAdminTab("guests");
+          adminPanelBackdrop.classList.add("is-open");
+          adminPanelBackdrop.setAttribute("aria-hidden", "false");
+        }
+
+        function closeAdminPanel() {
+          adminPanelBackdrop.classList.remove("is-open");
+          adminPanelBackdrop.setAttribute("aria-hidden", "true");
+          adminResetConfirm.classList.remove("is-visible");
+        }
+
+        function syncAllGuestViews() {
+          rebuildGuestMap();
+          updateOccupancyCounter();
+          renderGuestsDrawer();
+          if (modalBackdrop.classList.contains("is-open")) {
+            renderModalGuestDropdown();
+          }
+          renderAdminGuestsList();
+          updateAdminSettingsSummary();
+        }
+
+        function generateNextGuestId() {
+          let maxNum = 0;
+          INVITADOS.forEach((g) => {
+            const match = /^INV-(\d+)$/.exec(g.ID);
+            if (match) {
+              const num = parseInt(match[1], 10);
+              if (num > maxNum) maxNum = num;
+            }
+          });
+          return `INV-${String(maxNum + 1).padStart(3, "0")}`;
+        }
+
+        function renderAdminGuestsList() {
+          const guestSeatMap = getGuestSeatMap();
+          const query = normalizeSearch(adminGuestsSearch.value);
+          adminGuestsCount.textContent = `${INVITADOS.length} REGISTRADOS`;
+
+          const filtered = INVITADOS.filter((guest) => {
+            if (!query) return true;
+            const seat = guestSeatMap.get(guest.ID) || "";
+            return normalizeSearch(
+              `${guest.NOMBRE} ${guest.CARGO} ${guest.CATEGORIA} ${seat}`
+            ).includes(query);
+          });
+
+          adminGuestsList.innerHTML = "";
+
+          if (filtered.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "guest-picker__empty";
+            empty.textContent = "NO SE ENCONTRARON INVITADOS.";
+            adminGuestsList.appendChild(empty);
+            return;
+          }
+
+          const fragment = document.createDocumentFragment();
+          filtered.forEach((guest) => {
+            const row = document.createElement("div");
+            row.className = "admin-list-row";
+
+            const info = document.createElement("div");
+            info.className = "admin-list-row__info";
+
+            const nameEl = document.createElement("div");
+            nameEl.className = "admin-list-row__main";
+            nameEl.textContent = guest.NOMBRE;
+
+            const subEl = document.createElement("div");
+            subEl.className = "admin-list-row__sub";
+            subEl.textContent = `${guest.CARGO} · ${guest.CATEGORIA}`;
+
+            info.appendChild(nameEl);
+            info.appendChild(subEl);
+
+            const meta = document.createElement("div");
+            meta.className = "admin-list-row__meta";
+
+            const assignedSeat = guestSeatMap.get(guest.ID);
+            if (assignedSeat) {
+              const seatPill = document.createElement("span");
+              seatPill.className = "admin-pill admin-pill--seat";
+              seatPill.textContent = assignedSeat;
+              meta.appendChild(seatPill);
+            }
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn btn--danger-solid btn--sm";
+            delBtn.textContent = "ELIMINAR";
+            delBtn.addEventListener("click", () => {
+              const seatToFree = getGuestSeatMap().get(guest.ID);
+              INVITADOS = INVITADOS.filter((item) => item.ID !== guest.ID);
+              if (seatToFree && assignments[seatToFree]) {
+                delete assignments[seatToFree];
+                syncSeatAppearance(seatToFree);
+              }
+              setAdminFeedback(
+                adminGuestFeedback,
+                `INVITADO ELIMINADO: ${guest.NOMBRE}`,
+                false
+              );
+              syncAllGuestViews();
+              deleteGuestInCloud(guest.ID, seatToFree);
+            });
+
+            meta.appendChild(delBtn);
+            row.appendChild(info);
+            row.appendChild(meta);
+            fragment.appendChild(row);
+          });
+
+          adminGuestsList.appendChild(fragment);
+        }
+
+        function renderAdminUsersList() {
+          adminUsersCount.textContent =
+            users.length === 1 ? "1 USUARIO" : `${users.length} USUARIOS`;
+          adminUsersList.innerHTML = "";
+
+          const fragment = document.createDocumentFragment();
+          users.forEach((user) => {
+            const row = document.createElement("div");
+            row.className = "admin-list-row";
+
+            const info = document.createElement("div");
+            info.className = "admin-list-row__info";
+
+            const mainEl = document.createElement("div");
+            mainEl.className = "admin-list-row__main";
+            mainEl.textContent = user.USUARIO;
+
+            const subEl = document.createElement("div");
+            subEl.className = "admin-list-row__sub";
+            subEl.textContent = user.PROTEGIDO
+              ? "ADMINISTRADOR PRINCIPAL DEL SISTEMA"
+              : "OPERADOR AUTORIZADO";
+
+            info.appendChild(mainEl);
+            info.appendChild(subEl);
+
+            const meta = document.createElement("div");
+            meta.className = "admin-list-row__meta";
+
+            if (user.USUARIO === "ADMIN" || user.PROTEGIDO) {
+              const lockedPill = document.createElement("span");
+              lockedPill.className = "admin-pill admin-pill--locked";
+              lockedPill.textContent = "PROTEGIDO";
+              meta.appendChild(lockedPill);
+
+              const lockedBtn = document.createElement("button");
+              lockedBtn.type = "button";
+              lockedBtn.className = "btn btn--disabled btn--sm";
+              lockedBtn.textContent = "BLOQUEADO";
+              lockedBtn.disabled = true;
+              meta.appendChild(lockedBtn);
+            } else {
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "btn btn--danger-solid btn--sm";
+              delBtn.textContent = "ELIMINAR";
+              delBtn.addEventListener("click", () => {
+                if (user.USUARIO === "ADMIN") return;
+                users = users.filter((item) => item.USUARIO !== user.USUARIO);
+                setAdminFeedback(
+                  adminUserFeedback,
+                  `USUARIO ELIMINADO: ${user.USUARIO}`,
+                  false
+                );
+                renderAdminUsersList();
+                deleteUserInCloud(user.USUARIO);
+              });
+              meta.appendChild(delBtn);
+            }
+
+            row.appendChild(info);
+            row.appendChild(meta);
+            fragment.appendChild(row);
+          });
+
+          adminUsersList.appendChild(fragment);
+        }
+
+        function updateAdminSettingsSummary() {
+          const occupiedCount = Object.keys(assignments).filter((id) =>
+            seatRegistry.has(id)
+          ).length;
+          adminSettingsSummary.textContent = `ACTUALMENTE HAY ${occupiedCount} ASIENTOS ASIGNADOS DE ${TOTAL_SEATS} LUGARES DISPONIBLES. ESTA ACCIÓN LIBERARÁ TODAS LAS SILLAS DE LA MESA PRINCIPAL Y DEL BLOQUE DE BUTACAS, MANTENIENDO INTACTA LA LISTA DE INVITADOS Y LOS USUARIOS REGISTRADOS.`;
+        }
+
+        // EVENTOS DEL BOTÓN DE PANEL Y MODAL DE CONTRASEÑA MAESTRA
+        btnAdminPanel.addEventListener("click", openMasterAuthModal);
+        masterAuthCancel.addEventListener("click", closeMasterAuthModal);
+        masterPasswordInput.addEventListener("input", () => {
+          masterAuthError.classList.remove("is-visible");
+        });
+
+        masterAuthBackdrop.addEventListener("click", (event) => {
+          if (event.target === masterAuthBackdrop) {
+            closeMasterAuthModal();
+          }
+        });
+
+        masterAuthForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const enteredMaster = toUpper(masterPasswordInput.value);
+          if (enteredMaster === MASTER_PASSWORD) {
+            closeMasterAuthModal();
+            openAdminPanel();
+          } else {
+            masterAuthError.textContent = "CONTRASEÑA MAESTRA INCORRECTA";
+            masterAuthError.classList.add("is-visible");
+            masterPasswordInput.value = "";
+            masterPasswordInput.focus();
+          }
+        });
+
+        // EVENTOS DEL PANEL DE CONTROL
+        adminPanelClose.addEventListener("click", closeAdminPanel);
+        adminPanelBackdrop.addEventListener("click", (event) => {
+          if (event.target === adminPanelBackdrop) {
+            closeAdminPanel();
+          }
+        });
+
+        adminTabBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            switchAdminTab(btn.dataset.adminTab);
+          });
+        });
+
+        adminGuestsSearch.addEventListener("input", renderAdminGuestsList);
+
+        // AÑADIR INVITADO (ESCRITURA EN FIREBASE)
+        adminAddGuestForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const nombre = toUpper(adminGuestNombre.value);
+          const cargo = toUpper(adminGuestCargo.value);
+          const categoria = toUpper(adminGuestCategoria.value) || "INVITADOS ESPECIALES";
+
+          if (!nombre || !cargo) {
+            setAdminFeedback(
+              adminGuestFeedback,
+              "COMPLETE GRADO Y NOMBRE Y CARGO ANTES DE AÑADIR.",
+              true
+            );
+            return;
+          }
+
+          const minOrden = INVITADOS.reduce(
+            (min, item) =>
+              typeof item.ORDEN === "number" && item.ORDEN < min ? item.ORDEN : min,
+            1
+          );
+
+          const newGuest = {
+            ID: generateNextGuestId(),
+            CATEGORIA: categoria,
+            NOMBRE: nombre,
+            CARGO: cargo,
+            ORDEN: minOrden - 1,
+          };
+
+          INVITADOS.unshift(newGuest);
+          adminGuestNombre.value = "";
+          adminGuestCargo.value = "";
+          setAdminFeedback(
+            adminGuestFeedback,
+            `INVITADO AÑADIDO CORRECTAMENTE: ${newGuest.NOMBRE}`,
+            false
+          );
+          syncAllGuestViews();
+          saveGuestInCloud(newGuest);
+        });
+
+        // AÑADIR USUARIO (ESCRITURA EN FIREBASE)
+        adminAddUserForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const username = toUpper(adminNewUsername.value);
+          const password = toUpper(adminNewPassword.value);
+
+          if (!username || !password) {
+            setAdminFeedback(
+              adminUserFeedback,
+              "INGRESE USUARIO Y CONTRASEÑA VÁLIDOS.",
+              true
+            );
+            return;
+          }
+
+          if (users.some((u) => u.USUARIO === username)) {
+            setAdminFeedback(
+              adminUserFeedback,
+              `EL USUARIO ${username} YA EXISTE.`,
+              true
+            );
+            return;
+          }
+
+          const newUser = {
+            USUARIO: username,
+            CONTRASENA: password,
+            PROTEGIDO: false,
+          };
+
+          users.push(newUser);
+          adminNewUsername.value = "";
+          adminNewPassword.value = "";
+          setAdminFeedback(
+            adminUserFeedback,
+            `USUARIO ${username} CREADO CORRECTAMENTE.`,
+            false
+          );
+          renderAdminUsersList();
+          saveUserInCloud(newUser);
+        });
+
+        // RESETEAR TODO EL AUDITORIO CON CONFIRMACIÓN (LIMPIEZA EN FIREBASE)
+        btnResetAsk.addEventListener("click", () => {
+          setAdminFeedback(adminSettingsFeedback, "", false);
+          adminResetConfirm.classList.add("is-visible");
+        });
+
+        btnResetCancel.addEventListener("click", () => {
+          adminResetConfirm.classList.remove("is-visible");
+        });
+
+        btnResetConfirm.addEventListener("click", () => {
+          assignments = {};
+          seatRegistry.forEach((_, seatId) => {
+            syncSeatAppearance(seatId);
+          });
+          updateOccupancyCounter();
+          renderGuestsDrawer();
+          renderAdminGuestsList();
+          updateAdminSettingsSummary();
+          adminResetConfirm.classList.remove("is-visible");
+          setAdminFeedback(
+            adminSettingsFeedback,
+            "AUDITORIO RESETEADO CORRECTAMENTE · TODAS LAS SILLAS ESTÁN LIBRES.",
+            false
+          );
+          resetAllSeatsInCloud();
+        });
+
+        /* --------------------------------------------------------------------
+           SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE FIRESTORE (ONSNAPSHOT)
+           -------------------------------------------------------------------- */
+        async function seedInitialFirestoreDataIfNeeded() {
+          if (!fb.isConfigured || !fb.db || !fb.api) return;
+          try {
+            // 1. VERIFICAR E INICIALIZAR USUARIO ADMIN POR DEFECTO EN FIRESTORE
+            const adminRef = fb.api.doc(fb.db, COL_USUARIOS, "ADMIN");
+            const adminSnap = await fb.api.getDoc(adminRef);
+            if (!adminSnap.exists()) {
+              await fb.api.setDoc(adminRef, { ...DEFAULT_ADMIN_USER });
+            }
+
+            // 2. VERIFICAR E INICIALIZAR LISTA BASE DE INVITADOS SI ES EL PRIMER USO
+            const seedRef = fb.api.doc(fb.db, COL_CONFIG, DOC_SEED_STATE);
+            const seedSnap = await fb.api.getDoc(seedRef);
+            if (!seedSnap.exists() || !seedSnap.data().INVITADOS_INICIALIZADOS) {
+              const existingGuestsSnap = await fb.api.getDocs(
+                fb.api.collection(fb.db, COL_INVITADOS)
+              );
+              const batch = fb.api.writeBatch(fb.db);
+              if (existingGuestsSnap.empty) {
+                DEFAULT_INVITADOS.forEach((guest) => {
+                  batch.set(
+                    fb.api.doc(fb.db, COL_INVITADOS, guest.ID),
+                    { ...guest }
+                  );
+                });
+              }
+              batch.set(
+                seedRef,
+                {
+                  INVITADOS_INICIALIZADOS: true,
+                  INICIALIZADO_EN: Date.now(),
+                },
+                { merge: true }
+              );
+              await batch.commit();
+            }
+          } catch (error) {
+            console.error(
+              "NO FUE POSIBLE INICIALIZAR DATOS BASE EN FIREBASE:",
+              error
+            );
+          }
+        }
+
+        function attachFirebaseRealtimeListeners() {
+          if (!fb.isConfigured || !fb.db || !fb.api) return;
+
+          // 1. LISTENER EN TIEMPO REAL DE SILLAS (COLECCIÓN "asientos")
+          fb.api.onSnapshot(
+            fb.api.collection(fb.db, COL_ASIENTOS),
+            (snapshot) => {
+              const nextAssignments = {};
+              snapshot.forEach((docSnap) => {
+                const clean = normalizeAssignmentRecord(docSnap.data());
+                if (clean && (clean.NOMBRE || clean.CARGO)) {
+                  nextAssignments[toUpper(docSnap.id)] = clean;
+                }
+              });
+
+              assignments = nextAssignments;
+
+              // ACTUALIZAR COLOR Y ATRIBUTOS DE TODAS LAS SILLAS SIN RECARGAR LA PÁGINA
+              seatRegistry.forEach((_, seatId) => {
+                syncSeatAppearance(seatId);
+              });
+
+              // ACTUALIZAR TOOLTIP ACTIVO EN TIEMPO REAL SI EL CURSOR ESTÁ SOBRE UNA SILLA
+              if (hoveredSeatId && hoveredSeatEl) {
+                if (assignments[hoveredSeatId]) {
+                  showTooltip(hoveredSeatId, hoveredSeatEl);
+                } else {
+                  hideTooltip();
+                }
+              }
+
+              updateOccupancyCounter();
+              renderGuestsDrawer();
+
+              if (modalBackdrop.classList.contains("is-open") && activeSeatId) {
+                const current = assignments[activeSeatId];
+                modalSubtitle.textContent = current
+                  ? `CÓDIGO ${activeSeatId} · ESTADO: OCUPADO`
+                  : `CÓDIGO ${activeSeatId} · ESTADO: LIBRE`;
+                btnRelease.classList.toggle("is-hidden", !current);
+                renderModalGuestDropdown();
+              }
+
+              if (adminPanelBackdrop.classList.contains("is-open")) {
+                renderAdminGuestsList();
+                updateAdminSettingsSummary();
+              }
+            },
+            (error) => {
+              console.error("ERROR EN LISTENER DE ASIENTOS (FIREBASE):", error);
+            }
+          );
+
+          // 2. LISTENER EN TIEMPO REAL DE INVITADOS (COLECCIÓN "invitados")
+          fb.api.onSnapshot(
+            fb.api.collection(fb.db, COL_INVITADOS),
+            (snapshot) => {
+              const cloudGuests = [];
+              snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                if (data && (data.NOMBRE || data.CARGO)) {
+                  cloudGuests.push({
+                    ID: toUpper(data.ID || docSnap.id),
+                    CATEGORIA: toUpper(data.CATEGORIA || "INVITADOS ESPECIALES"),
+                    NOMBRE: toUpper(data.NOMBRE),
+                    CARGO: toUpper(data.CARGO),
+                    ORDEN:
+                      typeof data.ORDEN === "number"
+                        ? data.ORDEN
+                        : Number.MAX_SAFE_INTEGER,
+                  });
+                }
+              });
+
+              cloudGuests.sort((a, b) => {
+                if (a.ORDEN !== b.ORDEN) return a.ORDEN - b.ORDEN;
+                return a.ID.localeCompare(b.ID);
+              });
+
+              INVITADOS = cloudGuests;
+              syncAllGuestViews();
+            },
+            (error) => {
+              console.error("ERROR EN LISTENER DE INVITADOS (FIREBASE):", error);
+            }
+          );
+
+          // 3. LISTENER EN TIEMPO REAL DE USUARIOS (COLECCIÓN "usuarios")
+          fb.api.onSnapshot(
+            fb.api.collection(fb.db, COL_USUARIOS),
+            (snapshot) => {
+              const cloudUsers = [];
+              snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                if (data && data.USUARIO && data.CONTRASENA) {
+                  const username = toUpper(data.USUARIO);
+                  cloudUsers.push({
+                    USUARIO: username,
+                    CONTRASENA: toUpper(data.CONTRASENA),
+                    PROTEGIDO: username === "ADMIN",
+                  });
+                }
+              });
+
+              if (!cloudUsers.some((u) => u.USUARIO === "ADMIN")) {
+                cloudUsers.unshift({ ...DEFAULT_ADMIN_USER });
+              } else {
+                cloudUsers.sort((a, b) =>
+                  a.USUARIO === "ADMIN" ? -1 : b.USUARIO === "ADMIN" ? 1 : a.USUARIO.localeCompare(b.USUARIO)
+                );
+              }
+
+              users = cloudUsers;
+              if (adminPanelBackdrop.classList.contains("is-open")) {
+                renderAdminUsersList();
+              }
+            },
+            (error) => {
+              console.error("ERROR EN LISTENER DE USUARIOS (FIREBASE):", error);
+            }
+          );
+        }
+
+        async function initializeCloudSync() {
+          if (!fb.isConfigured) return;
+          await ensureFirebaseAnonymousSession();
+          await seedInitialFirestoreDataIfNeeded();
+          attachFirebaseRealtimeListeners();
+        }
+
+        window.requestAnimationFrame(() => {
+          loginUserInput.focus();
+        });
+
+        // INICIALIZACIÓN DEL AUDITORIO Y SINCRONIZACIÓN EN LA NUBE
         renderAuditorium();
+        initializeCloudSync();
       })();
     </script>
   </body>
