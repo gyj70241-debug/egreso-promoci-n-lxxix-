@@ -1,0 +1,3490 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Asignación de Asientos — Auditorio</title>
+    <meta
+      name="description"
+      content="Aplicación web interactiva para la gestión y asignación de asientos en auditorio institucional (Mesa Principal y bloque de butacas)."
+    />
+    <meta property="og:title" content="Asignación de Asientos — Auditorio" />
+    <meta
+      property="og:description"
+      content="Aplicación web interactiva para la gestión y asignación de asientos en auditorio institucional (Mesa Principal y bloque de butacas)."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Tipografías institucionales (con respaldo del sistema para uso sin conexión) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,500;0,600;0,700;1,700;1,800&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* ======================================================================
+         1. VARIABLES DE DISEÑO Y PALETA INSTITUCIONAL / MILITAR (60-30-10)
+         ====================================================================== */
+      :root {
+        /* 60% Lienzo arquitectónico blanco institucional */
+        --bg-canvas: #ece8e1;
+        --bg-frame: #ffffff;
+        --bg-section: #ffffff;
+
+        /* 30% Superficies estructurales, burdeos institucional y neutros cálidos */
+        --burgundy-dark: #3b0f19;
+        --burgundy-mid: #4e1523;
+        --border-subtle: rgba(94, 72, 54, 0.18);
+        --border-strong: rgba(94, 72, 54, 0.34);
+        --text-primary: #1f1b18;
+        --text-secondary: #5c534a;
+        --text-muted: #7c7166;
+
+        /* Estado Libre (referencia institucional burdeos/oro) */
+        --seat-free-bg: #46121e;
+        --seat-free-back: #681c2e;
+        --seat-free-border: #8b6a2c;
+        --seat-free-text: #fff6e0;
+        --seat-free-hover: #581827;
+
+        /* 10% Acento de alto contraste: Verde oliva militar (Estado Ocupado) */
+        --seat-occ-bg: #4b6928;
+        --seat-occ-back: #9bc458;
+        --seat-occ-border: #82aa46;
+        --seat-occ-text: #ffffff;
+        --seat-occ-hover: #5b7e32;
+
+        /* Acento dorado sobrio para enlazar el emblema y la carpintería */
+        --gold-accent: rgba(212, 175, 55, 0.55);
+        --gold-subtle: rgba(212, 175, 55, 0.28);
+        --banner-fallback: #4a1c24;
+
+        /* Acciones y estados del formulario (alta legibilidad sobre blanco) */
+        --action-primary: #4b6928;
+        --action-primary-hover: #5c8032;
+        --action-danger-bg: #fef2f2;
+        --action-danger-border: #fca5a5;
+        --action-danger-text: #991b1b;
+        --action-danger-hover: #fee2e2;
+        --focus-ring: #4b6928;
+
+        /* Tipografía */
+        --font-display: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        /* Geometría proporcional para 34 butacas en la fila 7 sin barra de desplazamiento */
+        --seat-gap: 3px;
+        --seat-w: clamp(20px, calc((min(100vw - 32px, 1408px) - 200px) / 34 - 3px), 32px);
+        --seat-h: clamp(25px, calc(var(--seat-w) * 1.12), 36px);
+      }
+
+      /* ======================================================================
+         2. REINICIO BASE Y ENCUADRE PANORÁMICO 16:9
+         ====================================================================== */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        text-transform: uppercase;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button,
+      input,
+      select,
+      option,
+      textarea {
+        text-transform: uppercase;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 16px;
+      }
+
+      /* Contenedor principal en formato amplio 16:9 con paredes blancas */
+      .auditorium-frame {
+        width: min(100%, 1408px);
+        aspect-ratio: 16 / 9;
+        min-height: 640px;
+        background-color: var(--bg-frame);
+        border: 1px solid #d7cfc2;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 20px 52px rgba(34, 24, 16, 0.16);
+      }
+
+      /* ======================================================================
+         3. ENCABEZADO INSTITUCIONAL SUPERIOR (EMBLEMA, TÍTULO Y LEYENDA)
+         ====================================================================== */
+      .top-bar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 20px;
+        padding: 8px 28px;
+        min-height: 78px;
+        background: linear-gradient(
+          90deg,
+          #320b13 0%,
+          #3d0f19 36%,
+          #4b1522 50%,
+          #5b1a29 66%,
+          #3a0e18 100%
+        );
+        border-bottom: 2px solid rgba(212, 175, 55, 0.55);
+        flex-shrink: 0;
+      }
+
+      .brand-group {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-self: start;
+        gap: 2px;
+      }
+
+      .brand-title {
+        margin: 0;
+        padding-right: 0.16em;
+        font-family: var(--font-display);
+        font-size: 1.42rem;
+        font-weight: 800;
+        font-style: italic;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        line-height: 1.1;
+        color: #f3cf68;
+        background: linear-gradient(
+          180deg,
+          #fff7d1 0%,
+          #f6d46b 28%,
+          #d29b24 56%,
+          #fae290 78%,
+          #a97112 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 0.35px rgba(255, 245, 198, 0.35);
+        filter: drop-shadow(0 1px 0 #7b510b)
+          drop-shadow(0 2px 0 #4d2f04)
+          drop-shadow(0 3px 1px #261402)
+          drop-shadow(0 5px 7px rgba(12, 2, 5, 0.72));
+        white-space: nowrap;
+      }
+
+      .brand-motto {
+        margin: 0;
+        padding-right: 0.14em;
+        font-family: var(--font-display);
+        font-size: 0.84rem;
+        font-weight: 700;
+        font-style: italic;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        line-height: 1.15;
+        color: #f3cf68;
+        background: linear-gradient(
+          180deg,
+          #fff7d1 0%,
+          #f6d46b 30%,
+          #d29b24 58%,
+          #fae290 80%,
+          #a97112 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 0.25px rgba(255, 245, 198, 0.3);
+        filter: drop-shadow(0 1px 0 #7b510b)
+          drop-shadow(0 1.8px 0 #4d2f04)
+          drop-shadow(0 3px 4px rgba(12, 2, 5, 0.68));
+        white-space: nowrap;
+      }
+
+      .top-bar__emblem {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        justify-self: center;
+        height: clamp(54px, 5vw, 72px);
+        overflow: hidden;
+      }
+
+      .top-bar__emblem-img {
+        height: 100%;
+        width: auto;
+        display: block;
+        object-fit: contain;
+        filter: contrast(1.06) saturate(1.05);
+        -webkit-mask-image: linear-gradient(
+          to right,
+          transparent 0%,
+          #000 18%,
+          #000 82%,
+          transparent 100%
+        );
+        mask-image: linear-gradient(
+          to right,
+          transparent 0%,
+          #000 18%,
+          #000 82%,
+          transparent 100%
+        );
+      }
+
+      .legend-strip {
+        display: flex;
+        align-items: center;
+        justify-self: end;
+        gap: 14px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: #f3e8eb;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        white-space: nowrap;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .legend-swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+
+      .legend-swatch--free {
+        background-color: #46121e;
+        border: 1px solid rgba(232, 196, 94, 0.6);
+        border-top: 3px solid rgba(232, 196, 94, 0.9);
+      }
+
+      .legend-swatch--occupied {
+        background-color: var(--seat-occ-bg);
+        border: 1px solid #9bc458;
+        border-top: 3px solid #b8df78;
+      }
+
+      .legend-sep {
+        color: rgba(232, 198, 102, 0.6);
+        user-select: none;
+      }
+
+      .occupancy-count {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: #f7dc88;
+      }
+
+      /* ======================================================================
+         4. CUERPO DEL AUDITORIO: ESCENARIO SUPERIOR + BLOQUE DE BUTACAS
+         ====================================================================== */
+      .auditorium-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 24px 16px;
+        gap: 6px;
+        min-height: 0;
+      }
+
+      /* --- ESCENARIO Y MESA PRINCIPAL (SUPERIOR — PISO ALFOMBRADO DE TESTERA) --- */
+      .stage-zone {
+        position: relative;
+        background-color: #d3c1a5;
+        background-image:
+          linear-gradient(
+            180deg,
+            rgba(38, 26, 16, 0.16) 0%,
+            rgba(38, 26, 16, 0.05) 50%,
+            rgba(38, 26, 16, 0.22) 100%
+          ),
+          url("/assets/aistudio/image_74c71d0d.png");
+        background-size: 100% 100%, 240px auto;
+        background-repeat: no-repeat, repeat;
+        border: 1px solid #c5b59c;
+        border-bottom: 5px solid #6b4425;
+        border-radius: 8px;
+        padding: 0 24px 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        box-shadow:
+          inset 0 -5px 12px rgba(42, 28, 16, 0.2),
+          0 6px 16px rgba(34, 24, 16, 0.12);
+        flex-shrink: 0;
+      }
+
+      .stage-header {
+        width: calc(100% + 48px);
+        margin: 0 -24px;
+        padding: 7px 20px;
+        background: linear-gradient(90deg, #3b0f19 0%, #4e1523 50%, #3b0f19 100%);
+        border-bottom: 1px solid rgba(212, 175, 55, 0.45);
+        border-radius: 7px 7px 0 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        letter-spacing: 0.06em;
+        color: #f3e6e9;
+      }
+
+      .stage-label {
+        font-family: var(--font-display);
+        font-weight: 600;
+        color: #fffdf7;
+      }
+
+      .stage-meta {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: #f3dca0;
+      }
+
+      /* Distribución del escenario: Atriles alineados exactamente sobre las gradas y Mesa Principal al centro */
+      .stage-deck {
+        width: 100%;
+        padding: 0 8px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .stage-lectern {
+        width: clamp(44px, 4vw, 58px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        user-select: none;
+        flex-shrink: 0;
+      }
+
+      /* Recorte exacto del atril sin fondo, reducido a la mitad con sombra siguiendo la silueta */
+      .stage-lectern__cutout {
+        height: clamp(42px, 3.6vw, 50px);
+        aspect-ratio: 896 / 1200;
+        filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.72))
+          drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+      }
+
+      /* Atril izquierdo reflejado horizontalmente para girar hacia el interior (centro) */
+      .stage-lectern--left .stage-lectern__cutout {
+        transform: scaleX(-1);
+      }
+
+      /* Atril derecho conserva orientación natural (ya gira hacia el interior izquierdo) */
+      .stage-lectern--right .stage-lectern__cutout {
+        transform: none;
+      }
+
+      .stage-lectern__img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: fill;
+        filter: contrast(1.1) brightness(0.96) saturate(1.04);
+        clip-path: polygon(
+          11% 3.5%,
+          82.5% 3%,
+          96.5% 16.5%,
+          93.5% 19%,
+          96.5% 22.5%,
+          93.5% 26.5%,
+          90% 78.5%,
+          95% 80.5%,
+          94.5% 85.5%,
+          82.5% 98.8%,
+          7.5% 93%,
+          7% 88.5%,
+          12.5% 84%,
+          12.5% 27.5%,
+          9% 24%,
+          13% 19.5%,
+          13.5% 6.5%,
+          11% 4.5%
+        );
+      }
+
+      .stage-lectern__label {
+        padding: 2px 7px;
+        border-radius: 3px;
+        background-color: #3b0f19;
+        border: 1px solid rgba(212, 175, 55, 0.5);
+        font-family: var(--font-display);
+        font-size: 0.625rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        color: #fff6dc;
+        box-shadow: 0 2px 4px rgba(34, 24, 16, 0.25);
+      }
+
+      .head-table-unit {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* Fila de 11 asientos detrás de la Mesa Principal */
+      .head-table-seats {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 7px;
+      }
+
+      /* Superficie frontal de la Mesa Principal con emblema y relieve 3D */
+      .head-table-desk {
+        position: relative;
+        width: 100%;
+        min-width: 100%;
+        padding: 6px 24px;
+        background: linear-gradient(
+          180deg,
+          #5d1a29 0%,
+          #44111d 52%,
+          #2b0810 100%
+        );
+        border: 1px solid rgba(212, 175, 55, 0.42);
+        border-top: 2px solid rgba(232, 196, 94, 0.78);
+        border-bottom: 3px solid #1c050a;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-family: var(--font-display);
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        color: #fff6dc;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+        box-shadow:
+          inset 0 2px 3px rgba(255, 232, 175, 0.26),
+          inset 0 -4px 8px rgba(0, 0, 0, 0.58),
+          0 7px 16px rgba(0, 0, 0, 0.55),
+          0 2px 4px rgba(0, 0, 0, 0.42);
+        user-select: none;
+      }
+
+      .head-table-desk__rule {
+        width: clamp(24px, 4vw, 64px);
+        height: 1px;
+        background: linear-gradient(
+          to right,
+          transparent,
+          rgba(232, 196, 94, 0.65)
+        );
+        flex-shrink: 0;
+      }
+
+      .head-table-desk__rule--right {
+        background: linear-gradient(
+          to left,
+          transparent,
+          rgba(232, 196, 94, 0.65)
+        );
+      }
+
+      .head-table-desk__emblem {
+        height: 30px;
+        width: auto;
+        display: block;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75)) contrast(1.08);
+        -webkit-mask-image: linear-gradient(
+          to right,
+          transparent 0%,
+          #000 18%,
+          #000 82%,
+          transparent 100%
+        );
+        mask-image: linear-gradient(
+          to right,
+          transparent 0%,
+          #000 18%,
+          #000 82%,
+          transparent 100%
+        );
+      }
+
+      /* Franja de transición entre el escenario principal y el bloque de butacas (2 gradas) */
+      .stage-transition {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 32px;
+        margin: -6px 0 -4px;
+        position: relative;
+        z-index: 4;
+        flex-shrink: 0;
+        pointer-events: none;
+      }
+
+      /* Gradas reducidas a la mitad, sin recuadro ni fondo, contrastadas sobre el fondo blanco */
+      .stage-stairs {
+        position: relative;
+        width: clamp(44px, 4vw, 58px);
+        aspect-ratio: 1200 / 896;
+        filter: drop-shadow(0 4px 6px rgba(38, 24, 12, 0.38))
+          drop-shadow(0 1px 2px rgba(38, 24, 12, 0.26));
+      }
+
+      /* Grada izquierda reflejada horizontalmente para descender simétricamente desde el escenario */
+      .stage-stairs--left {
+        transform: scaleX(-1);
+      }
+
+      .stage-stairs__img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: fill;
+        filter: contrast(1.12) brightness(1.02) saturate(1.06);
+        clip-path: polygon(
+          13.5% 23.5%,
+          43.5% 9.5%,
+          94.5% 98.5%,
+          46% 98.5%,
+          8.5% 52%,
+          8.5% 18.5%
+        );
+      }
+
+      /* --- BLOQUE INFERIOR DE BUTACAS (PISO ALFOMBRADO CONTRASTADO, 7 FILAS) --- */
+      .seating-zone {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background-color: #c2b097;
+        background-image:
+          linear-gradient(
+            180deg,
+            rgba(38, 28, 18, 0.26) 0%,
+            rgba(38, 28, 18, 0.14) 50%,
+            rgba(38, 28, 18, 0.28) 100%
+          ),
+          url("/assets/aistudio/image_74c71d0d.png");
+        background-size: 100% 100%, 220px auto;
+        background-repeat: no-repeat, repeat;
+        border: 1px solid #c5b59c;
+        border-radius: 8px;
+        padding: 0 14px 12px;
+        overflow: hidden;
+        box-shadow:
+          inset 0 4px 14px rgba(38, 26, 16, 0.16),
+          0 4px 14px rgba(34, 24, 16, 0.08);
+        min-height: 0;
+      }
+
+      .seating-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 -14px 10px;
+        padding: 7px 20px;
+        background: linear-gradient(90deg, #3b0f19 0%, #4e1523 50%, #3b0f19 100%);
+        border-bottom: 1px solid rgba(212, 175, 55, 0.42);
+        font-size: 0.75rem;
+        color: #f3e6e9;
+        flex-shrink: 0;
+      }
+
+      .seating-scroll {
+        width: 100%;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .seating-grid {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        min-width: fit-content;
+        margin: 0 auto;
+      }
+
+      .seat-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .row-label {
+        width: 26px;
+        padding: 3px 0;
+        border-radius: 4px;
+        background-color: #3b0f19;
+        border: 1px solid rgba(212, 175, 55, 0.46);
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #fff6dc;
+        text-align: center;
+        box-shadow: 0 1px 3px rgba(34, 24, 16, 0.32);
+        user-select: none;
+        flex-shrink: 0;
+      }
+
+      .row-seats {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--seat-gap);
+      }
+
+      /* ======================================================================
+         5. COMPONENTE ASIENTO / BUTACA (ESTADOS LIBRE Y OCUPADO)
+         ====================================================================== */
+      .seat-btn {
+        position: relative;
+        width: var(--seat-w);
+        height: var(--seat-h);
+        padding: 0 0 2px;
+        border-radius: 6px 6px 4px 4px;
+        border: 1px solid rgba(204, 166, 74, 0.38);
+        border-top: 3px solid rgba(226, 189, 86, 0.74);
+        border-bottom: 3px solid #1d050a;
+        background-color: #3d0f19;
+        background-image:
+          linear-gradient(
+            180deg,
+            rgba(255, 234, 182, 0.14) 0%,
+            rgba(46, 10, 18, 0.2) 48%,
+            rgba(16, 4, 8, 0.88) 100%
+          ),
+          url("/assets/aistudio/image_a1021f89.png");
+        background-size: 100% 100%, 118% auto;
+        background-position: center, center 22%;
+        background-repeat: no-repeat;
+        color: #fff6e0;
+        text-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.95),
+          0 0 5px rgba(0, 0, 0, 0.85);
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(0.6rem, 0.68vw, 0.7rem);
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: flex-end;
+        justify-content: center;
+        box-shadow:
+          inset 0 1px 2px rgba(255, 232, 175, 0.26),
+          inset 0 -3px 5px rgba(0, 0, 0, 0.65),
+          0 3px 6px rgba(0, 0, 0, 0.58),
+          0 1px 2px rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+        user-select: none;
+        transition:
+          transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+          background-color 120ms ease,
+          border-color 120ms ease,
+          box-shadow 120ms ease,
+          color 120ms ease;
+      }
+
+      .seat-btn:hover {
+        background-color: #4c1421;
+        border-color: rgba(242, 209, 107, 0.84);
+        border-top-color: #f4d47c;
+        transform: translateY(-2px);
+        box-shadow:
+          inset 0 1px 3px rgba(255, 236, 188, 0.36),
+          inset 0 -3px 5px rgba(0, 0, 0, 0.6),
+          0 5px 10px rgba(0, 0, 0, 0.65),
+          0 1px 3px rgba(0, 0, 0, 0.48);
+      }
+
+      .seat-btn:active {
+        transform: translateY(1px);
+        box-shadow:
+          inset 0 2px 5px rgba(0, 0, 0, 0.72),
+          0 1px 2px rgba(0, 0, 0, 0.5);
+      }
+
+      .seat-btn:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+        z-index: 2;
+      }
+
+      /* Variante específica de las 11 sillas de la Mesa Principal (01 al 11) con emblema y relieve 3D */
+      .seat-btn--head {
+        width: clamp(36px, 3.1vw, 46px);
+        height: clamp(38px, 3.3vw, 46px);
+        padding-bottom: 3px;
+        align-items: flex-end;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #fff6e0;
+        text-shadow:
+          0 1px 3px rgba(0, 0, 0, 0.95),
+          0 0 6px rgba(0, 0, 0, 0.85);
+        border-radius: 7px 7px 5px 5px;
+        background-color: #3d0f19;
+        background-image:
+          linear-gradient(
+            180deg,
+            rgba(255, 234, 182, 0.16) 0%,
+            rgba(52, 12, 21, 0.16) 52%,
+            rgba(18, 4, 8, 0.86) 100%
+          ),
+          url("/assets/aistudio/image_22ee2d64.png");
+        background-size: 100% 100%, 165% auto;
+        background-position: center, center 22%;
+        background-repeat: no-repeat;
+        border: 1px solid rgba(218, 179, 76, 0.44);
+        border-top: 3px solid rgba(232, 196, 94, 0.82);
+        border-bottom: 3px solid #22060c;
+        box-shadow:
+          inset 0 2px 3px rgba(255, 232, 175, 0.3),
+          inset 0 -4px 6px rgba(0, 0, 0, 0.65),
+          0 5px 10px rgba(0, 0, 0, 0.55),
+          0 1px 2px rgba(0, 0, 0, 0.45);
+      }
+
+      .seat-btn--head:hover {
+        background-color: #4b1421;
+        border-color: rgba(242, 209, 107, 0.86);
+        border-top-color: #f4d47c;
+        transform: translateY(-2px);
+        box-shadow:
+          inset 0 2px 4px rgba(255, 236, 188, 0.38),
+          inset 0 -4px 6px rgba(0, 0, 0, 0.62),
+          0 7px 14px rgba(0, 0, 0, 0.65),
+          0 2px 4px rgba(0, 0, 0, 0.48);
+      }
+
+      .seat-btn--head:active {
+        transform: translateY(1px);
+        box-shadow:
+          inset 0 2px 6px rgba(0, 0, 0, 0.72),
+          0 1px 3px rgba(0, 0, 0, 0.5);
+      }
+
+      /* Puesto central de Presidencia (MP-06), más alto y con mayor relieve como en la foto */
+      .seat-btn--center {
+        width: clamp(42px, 3.5vw, 52px);
+        height: clamp(44px, 3.8vw, 52px);
+        border-top-width: 4px;
+        border-color: rgba(232, 196, 94, 0.65);
+        box-shadow:
+          inset 0 2px 4px rgba(255, 236, 185, 0.38),
+          inset 0 -5px 7px rgba(0, 0, 0, 0.68),
+          0 6px 14px rgba(0, 0, 0, 0.62),
+          0 2px 4px rgba(0, 0, 0, 0.5);
+      }
+
+      /* ESTADO OCUPADO: Verde oliva de alto contraste con relieve 3D visible desde lejos */
+      .seat-btn.is-occupied {
+        background-color: var(--seat-occ-bg);
+        background-image:
+          linear-gradient(
+            180deg,
+            rgba(142, 188, 74, 0.84) 0%,
+            rgba(75, 105, 40, 0.9) 52%,
+            rgba(36, 54, 16, 0.96) 100%
+          ),
+          url("/assets/aistudio/image_a1021f89.png");
+        background-size: 100% 100%, 118% auto;
+        background-position: center, center 22%;
+        border-color: #9bc458;
+        border-top-color: #c6ee88;
+        border-bottom: 3px solid #22330f;
+        color: var(--seat-occ-text);
+        font-weight: 700;
+        box-shadow:
+          inset 0 1px 2px rgba(230, 252, 188, 0.35),
+          inset 0 -3px 5px rgba(0, 0, 0, 0.5),
+          0 3px 7px rgba(0, 0, 0, 0.58),
+          0 1px 2px rgba(0, 0, 0, 0.45);
+      }
+
+      .seat-btn.is-occupied:hover {
+        background-color: var(--seat-occ-hover);
+        background-image:
+          linear-gradient(
+            180deg,
+            rgba(160, 206, 90, 0.86) 0%,
+            rgba(91, 126, 50, 0.9) 52%,
+            rgba(45, 68, 21, 0.96) 100%
+          ),
+          url("/assets/aistudio/image_a1021f89.png");
+        border-color: #c6ee88;
+        border-top-color: #dbf7aa;
+        transform: translateY(-2px);
+      }
+
+      /* Estado Ocupado en sillas de Mesa Principal: mantiene relieve 3D + alto contraste oliva */
+      .seat-btn--head.is-occupied {
+        background-color: var(--seat-occ-bg);
+        background-image:
+          linear-gradient(
+            180deg,
+            rgba(138, 182, 72, 0.84) 0%,
+            rgba(75, 105, 40, 0.9) 55%,
+            rgba(41, 61, 19, 0.96) 100%
+          ),
+          url("/assets/aistudio/image_22ee2d64.png");
+        background-size: 100% 100%, 165% auto;
+        background-position: center, center 22%;
+        border-color: #9bc458;
+        border-top-color: #c2e884;
+        border-bottom: 3px solid #243610;
+        color: #ffffff;
+        font-weight: 700;
+        box-shadow:
+          inset 0 2px 3px rgba(226, 250, 180, 0.35),
+          inset 0 -4px 6px rgba(0, 0, 0, 0.52),
+          0 5px 10px rgba(0, 0, 0, 0.55),
+          0 1px 2px rgba(0, 0, 0, 0.45);
+      }
+
+      .seat-btn--head.is-occupied:hover {
+        background-image:
+          linear-gradient(
+            180deg,
+            rgba(156, 201, 86, 0.86) 0%,
+            rgba(91, 126, 50, 0.9) 55%,
+            rgba(49, 72, 23, 0.96) 100%
+          ),
+          url("/assets/aistudio/image_22ee2d64.png");
+        border-color: #c2e884;
+        border-top-color: #d7f5a3;
+        transform: translateY(-2px);
+      }
+
+      /* ======================================================================
+         6. TOOLTIP FLOTANTE AL PASAR EL CURSOR SOBRE UN ASIENTO OCUPADO
+         ====================================================================== */
+      .seat-tooltip {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 60;
+        pointer-events: none;
+        background-color: #2b0b13;
+        border: 1px solid #82aa46;
+        border-radius: 6px;
+        padding: 10px 14px;
+        box-shadow: 0 14px 32px rgba(34, 20, 14, 0.42);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 100ms ease;
+        max-width: 360px;
+        text-transform: uppercase;
+      }
+
+      .seat-tooltip.is-visible {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .seat-tooltip__cargo {
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        color: #f3dca0;
+        line-height: 1.3;
+      }
+
+      .seat-tooltip__nombre {
+        margin-top: 4px;
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: #ffffff;
+        line-height: 1.3;
+      }
+
+      .seat-tooltip__code {
+        margin-top: 5px;
+        padding-top: 4px;
+        border-top: 1px solid rgba(212, 175, 55, 0.25);
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.05em;
+        color: #d8c6a3;
+      }
+
+      .seat-btn.is-highlighted {
+        outline: 3px solid #f6d46b;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 5px rgba(246, 212, 107, 0.45), 0 4px 12px rgba(0, 0, 0, 0.4);
+        transform: translateY(-2px) scale(1.1);
+        z-index: 8;
+      }
+
+      /* ======================================================================
+         7. VENTANA MODAL CENTRAL DE ASIGNACIÓN / EDICIÓN
+         ====================================================================== */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background-color: rgba(24, 15, 12, 0.56);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 140ms ease, visibility 140ms ease;
+      }
+
+      .modal-backdrop.is-open {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .modal-dialog {
+        width: 100%;
+        max-width: 560px;
+        background-color: #ffffff;
+        border: 1px solid #d7cfc2;
+        border-radius: 8px;
+        box-shadow: 0 24px 60px rgba(34, 20, 14, 0.32);
+        overflow: hidden;
+        transform: translateY(6px);
+        transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .modal-backdrop.is-open .modal-dialog {
+        transform: translateY(0);
+      }
+
+      .modal-header {
+        padding: 16px 22px 13px;
+        background: linear-gradient(90deg, #3b0f19 0%, #4e1523 50%, #3b0f19 100%);
+        border-bottom: 2px solid rgba(212, 175, 55, 0.55);
+      }
+
+      .modal-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.12rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #fffdf7;
+      }
+
+      .modal-subtitle {
+        margin: 4px 0 0;
+        font-size: 0.78rem;
+        letter-spacing: 0.04em;
+        color: #f3dca0;
+      }
+
+      .modal-form {
+        padding: 18px 22px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+      }
+
+      .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .form-label {
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #3b0f19;
+      }
+
+      .form-input {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid #cfc6b8;
+        background-color: #faf8f5;
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 0.84rem;
+        font-weight: 600;
+        transition: border-color 120ms ease, background-color 120ms ease;
+      }
+
+      .form-input::placeholder {
+        color: #8c8276;
+        font-weight: 500;
+      }
+
+      .form-input:focus {
+        outline: none;
+        background-color: #ffffff;
+        border-color: var(--action-primary);
+      }
+
+      .form-input[readonly] {
+        background-color: #f4f1ec;
+        color: #2a241f;
+        border-color: #dcd4c8;
+        cursor: default;
+      }
+
+      /* Selector desplegable con búsqueda dentro del modal */
+      .guest-picker {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .guest-picker__input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .guest-picker__search {
+        padding-right: 36px;
+      }
+
+      .guest-picker__clear {
+        position: absolute;
+        right: 8px;
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: #6b5f54;
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .guest-picker__clear:hover {
+        background-color: #ebe5dc;
+        color: #3b0f19;
+      }
+
+      .guest-picker__dropdown {
+        max-height: 210px;
+        overflow-y: auto;
+        border: 1px solid #d4cabd;
+        border-radius: 6px;
+        background-color: #ffffff;
+        box-shadow: inset 0 1px 3px rgba(34, 24, 16, 0.06);
+      }
+
+      .guest-picker__group-title {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 6px 10px;
+        background-color: #f3ede4;
+        border-bottom: 1px solid #e2d8ca;
+        font-family: var(--font-display);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #5a1828;
+      }
+
+      .guest-picker__option {
+        width: 100%;
+        text-align: left;
+        border: none;
+        border-bottom: 1px solid #f0ebe3;
+        background-color: #ffffff;
+        padding: 8px 11px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        transition: background-color 100ms ease;
+      }
+
+      .guest-picker__option:last-child {
+        border-bottom: none;
+      }
+
+      .guest-picker__option:hover,
+      .guest-picker__option:focus-visible {
+        background-color: #f7f2ea;
+        outline: none;
+      }
+
+      .guest-picker__option.is-selected {
+        background-color: #edf4e3;
+        border-left: 3px solid #4b6928;
+        padding-left: 8px;
+      }
+
+      .guest-picker__option-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .guest-picker__option-name {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #1f1b18;
+        line-height: 1.25;
+      }
+
+      .guest-picker__option-cargo {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: #5c534a;
+        line-height: 1.25;
+      }
+
+      .guest-picker__seat-tag {
+        flex-shrink: 0;
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 3px;
+        background-color: #4b6928;
+        color: #ffffff;
+      }
+
+      .guest-picker__empty {
+        padding: 16px 12px;
+        text-align: center;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #7c7166;
+      }
+
+      /* Tarjeta de datos autocompletados (solo lectura) */
+      .autofill-box {
+        background-color: #faf8f4;
+        border: 1px solid #dfd6c8;
+        border-left: 3px solid #8b6a2c;
+        border-radius: 6px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .autofill-box__notice {
+        display: none;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #7a4b00;
+        background-color: #fef6df;
+        border: 1px solid #e5c66c;
+        border-radius: 4px;
+        padding: 6px 8px;
+      }
+
+      .autofill-box__notice.is-visible {
+        display: block;
+      }
+
+      .form-error {
+        display: none;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #991b1b;
+        background-color: #fef2f2;
+        border: 1px solid #fca5a5;
+        border-radius: 6px;
+        padding: 8px 12px;
+      }
+
+      .form-error.is-visible {
+        display: block;
+      }
+
+      /* ======================================================================
+         7B. WIDGET LATERAL IZQUIERDO DESPLEGABLE (LISTA DE INVITADOS)
+         ====================================================================== */
+      .guests-tab {
+        position: fixed;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 80;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 10px;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        transform-origin: left center;
+        background: linear-gradient(180deg, #3b0f19 0%, #521726 50%, #340c16 100%);
+        color: #f6d97e;
+        border: 1.5px solid rgba(212, 175, 55, 0.78);
+        border-left: none;
+        border-radius: 0 8px 8px 0;
+        font-family: var(--font-display);
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        cursor: pointer;
+        box-shadow: 4px 6px 20px rgba(24, 10, 14, 0.35);
+        transition: padding-left 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+      }
+
+      .guests-tab:hover,
+      .guests-tab:focus-visible {
+        padding-left: 14px;
+        box-shadow: 6px 8px 24px rgba(24, 10, 14, 0.45);
+        outline: none;
+      }
+
+      .guests-tab__icon {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+        transform: rotate(90deg);
+      }
+
+      .guests-tab__count {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #ffffff;
+        background-color: rgba(212, 175, 55, 0.25);
+        border: 1px solid rgba(212, 175, 55, 0.55);
+        border-radius: 4px;
+        padding: 3px 2px;
+      }
+
+      .guests-drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 85;
+        background-color: rgba(24, 15, 12, 0.42);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 180ms ease, visibility 180ms ease;
+      }
+
+      .guests-drawer-backdrop.is-open {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .guests-drawer {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 90;
+        width: min(410px, 92vw);
+        background-color: #ffffff;
+        border-right: 2px solid rgba(212, 175, 55, 0.65);
+        box-shadow: 12px 0 38px rgba(24, 12, 10, 0.34);
+        display: flex;
+        flex-direction: column;
+        transform: translateX(-100%);
+        transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .guests-drawer.is-open {
+        transform: translateX(0);
+      }
+
+      .guests-drawer__header {
+        padding: 16px 18px 14px;
+        background: linear-gradient(90deg, #320b13 0%, #4e1523 55%, #3a0e18 100%);
+        border-bottom: 2px solid rgba(212, 175, 55, 0.58);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .guests-drawer__title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.06rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #f6d97e;
+      }
+
+      .guests-drawer__stats {
+        margin: 4px 0 0;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #f3e8eb;
+      }
+
+      .guests-drawer__close {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        border: 1px solid rgba(212, 175, 55, 0.48);
+        background-color: rgba(255, 255, 255, 0.08);
+        color: #fff6e0;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .guests-drawer__close:hover {
+        background-color: rgba(255, 255, 255, 0.18);
+      }
+
+      .guests-drawer__controls {
+        padding: 12px 16px;
+        background-color: #faf8f4;
+        border-bottom: 1px solid #e4dcd0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .guests-drawer__filters {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .filter-btn {
+        height: 30px;
+        border-radius: 5px;
+        border: 1px solid #d5ccbe;
+        background-color: #ffffff;
+        color: #4b4239;
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+      }
+
+      .filter-btn:hover {
+        background-color: #f3ede4;
+      }
+
+      .filter-btn.is-active {
+        background-color: #46121e;
+        border-color: #8b6a2c;
+        color: #f6d97e;
+      }
+
+      .guests-drawer__list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 14px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .guests-category {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .guests-category__heading {
+        position: sticky;
+        top: -10px;
+        z-index: 2;
+        padding: 6px 8px;
+        background-color: #f4eee4;
+        border-left: 3px solid #4e1523;
+        border-bottom: 1px solid #e1d6c6;
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #4e1523;
+      }
+
+      .guest-card {
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid #e5ddd1;
+        background-color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        transition: border-color 120ms ease, background-color 120ms ease;
+      }
+
+      .guest-card--assigned {
+        border-color: rgba(75, 105, 40, 0.45);
+        background-color: #f5f9ef;
+        cursor: pointer;
+      }
+
+      .guest-card--assigned:hover {
+        border-color: #4b6928;
+        background-color: #ecf5e0;
+      }
+
+      .guest-card__top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .guest-card__name {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #1f1b18;
+        line-height: 1.25;
+      }
+
+      .guest-card__cargo {
+        font-size: 0.69rem;
+        font-weight: 500;
+        color: #5c534a;
+        line-height: 1.28;
+      }
+
+      .guest-card__badge {
+        flex-shrink: 0;
+        font-family: var(--font-mono);
+        font-size: 0.64rem;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 3px;
+        white-space: nowrap;
+      }
+
+      .guest-card__badge--pending {
+        background-color: #f3ede4;
+        color: #6b5f54;
+        border: 1px solid #ddd3c5;
+      }
+
+      .guest-card__badge--assigned {
+        background-color: #4b6928;
+        color: #ffffff;
+        border: 1px solid #3c561e;
+      }
+
+      .modal-actions {
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .modal-actions-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
+      }
+
+      .btn {
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 6px;
+        font-family: var(--font-body);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+      }
+
+      .btn:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      .btn--secondary {
+        background-color: #ffffff;
+        border: 1px solid #cfc6b8;
+        color: #2c2520;
+      }
+
+      .btn--secondary:hover {
+        background-color: #f3efe9;
+      }
+
+      .btn--primary {
+        background-color: var(--action-primary);
+        border: 1px solid var(--seat-occ-border);
+        color: #ffffff;
+      }
+
+      .btn--primary:hover {
+        background-color: var(--action-primary-hover);
+      }
+
+      .btn--danger {
+        background-color: var(--action-danger-bg);
+        border: 1px solid var(--action-danger-border);
+        color: var(--action-danger-text);
+      }
+
+      .btn--danger:hover {
+        background-color: var(--action-danger-hover);
+        color: #7f1d1d;
+      }
+
+      .is-hidden {
+        display: none;
+      }
+
+      /* ======================================================================
+         8. AJUSTES RESPONSIVOS PARA PANTALLAS MÁS ESTRECHAS
+         ====================================================================== */
+      @media (max-width: 1024px) {
+        .auditorium-frame {
+          aspect-ratio: auto;
+          min-height: auto;
+        }
+
+        .top-bar {
+          grid-template-columns: 1fr;
+          justify-items: center;
+          gap: 8px;
+          padding: 12px 18px;
+          min-height: auto;
+        }
+
+        .top-bar__emblem {
+          order: -1;
+        }
+
+        .brand-group,
+        .legend-strip {
+          justify-self: center;
+        }
+
+        .brand-group {
+          align-items: center;
+          text-align: center;
+        }
+      }
+
+      @media (max-width: 820px) {
+        .stage-deck {
+          justify-content: center;
+        }
+
+        .stage-lectern {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Pestaña fija lateral izquierda para desplegar el widget de invitados -->
+    <button
+      id="guests-tab-btn"
+      type="button"
+      class="guests-tab"
+      aria-controls="guests-drawer"
+      aria-expanded="false"
+      aria-label="ABRIR LISTA DE INVITADOS"
+    >
+      <svg
+        class="guests-tab__icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+        <rect x="9" y="3" width="6" height="4" rx="1" />
+        <line x1="9" y1="12" x2="15" y2="12" />
+        <line x1="9" y1="16" x2="13" y2="16" />
+      </svg>
+      <span>INVITADOS</span>
+      <span id="guests-tab-count" class="guests-tab__count">123</span>
+    </button>
+
+    <!-- Fondo atenuado y panel lateral desplegable de invitados -->
+    <div
+      id="guests-drawer-backdrop"
+      class="guests-drawer-backdrop"
+      aria-hidden="true"
+    ></div>
+
+    <aside
+      id="guests-drawer"
+      class="guests-drawer"
+      aria-label="LISTA DE INVITADOS"
+      aria-hidden="true"
+    >
+      <div class="guests-drawer__header">
+        <div>
+          <h2 class="guests-drawer__title">LISTA DE INVITADOS</h2>
+          <p id="guests-drawer-stats" class="guests-drawer__stats">
+            0 ASIGNADOS DE 123 INVITADOS
+          </p>
+        </div>
+        <button
+          id="guests-drawer-close"
+          type="button"
+          class="guests-drawer__close"
+          aria-label="CERRAR PANEL DE INVITADOS"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="guests-drawer__controls">
+        <input
+          id="drawer-search-input"
+          type="search"
+          class="form-input"
+          placeholder="BUSCAR POR NOMBRE, GRADO O CARGO..."
+          autocomplete="off"
+          aria-label="BUSCAR INVITADO EN LA LISTA"
+        />
+        <div class="guests-drawer__filters" role="group" aria-label="FILTRAR INVITADOS">
+          <button
+            type="button"
+            class="filter-btn is-active"
+            data-filter="ALL"
+          >
+            TODOS
+          </button>
+          <button type="button" class="filter-btn" data-filter="PENDING">
+            SIN ASIGNAR
+          </button>
+          <button type="button" class="filter-btn" data-filter="ASSIGNED">
+            ASIGNADOS
+          </button>
+        </div>
+      </div>
+
+      <div id="guests-drawer-list" class="guests-drawer__list"></div>
+    </aside>
+
+    <!-- Contenedor principal en formato 16:9 -->
+    <main class="auditorium-frame" aria-label="PLANO INTERACTIVO DEL AUDITORIO">
+      <!-- Encabezado institucional con título, emblema central y leyenda de estado -->
+      <header class="top-bar">
+        <div class="brand-group">
+          <h1 class="brand-title">PARANINFO "LIBERTAD"</h1>
+          <p class="brand-motto">"SER ANTES QUE PARECER"</p>
+        </div>
+
+        <div class="top-bar__emblem">
+          <img
+            src="/assets/aistudio/image_22ee2d64.png"
+            alt="EMBLEMA INSTITUCIONAL DEL AUDITORIO"
+            class="top-bar__emblem-img"
+            referrerpolicy="no-referrer"
+          />
+        </div>
+
+        <div class="legend-strip" aria-label="LEYENDA DE ESTADOS Y OCUPACIÓN">
+          <span class="legend-item">
+            <span class="legend-swatch legend-swatch--free" aria-hidden="true"></span>
+            LIBRE
+          </span>
+          <span class="legend-sep" aria-hidden="true">·</span>
+          <span class="legend-item">
+            <span class="legend-swatch legend-swatch--occupied" aria-hidden="true"></span>
+            OCUPADO
+          </span>
+          <span class="legend-sep" aria-hidden="true">·</span>
+          <span>
+            OCUPACIÓN:
+            <span id="occupancy-counter" class="occupancy-count">0 / 224</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Distribución interior del auditorio -->
+      <div class="auditorium-body">
+        <!-- SECCIÓN SUPERIOR: Escenario y Mesa Principal (11 lugares) -->
+        <section class="stage-zone" aria-label="ESCENARIO Y MESA PRINCIPAL">
+          <div class="stage-header">
+            <span class="stage-label">ESCENARIO — MESA PRINCIPAL</span>
+            <span class="stage-meta">11 PUESTOS ASIGNABLES</span>
+          </div>
+
+          <div class="stage-deck">
+            <div class="stage-lectern stage-lectern--left" aria-hidden="true">
+              <div class="stage-lectern__cutout">
+                <img
+                  src="/assets/aistudio/image_655c0605.png"
+                  alt=""
+                  class="stage-lectern__img"
+                  referrerpolicy="no-referrer"
+                />
+              </div>
+              <span class="stage-lectern__label">ATRIL</span>
+            </div>
+
+            <div class="head-table-unit">
+              <!-- Los 11 asientos de la Mesa Principal se generan dinámicamente -->
+              <div
+                id="head-table-seats"
+                class="head-table-seats"
+                role="group"
+                aria-label="ASIENTOS DE LA MESA PRINCIPAL"
+              ></div>
+              <div class="head-table-desk">
+                <span class="head-table-desk__rule" aria-hidden="true"></span>
+                <span>MESA</span>
+                <img
+                  src="/assets/aistudio/image_22ee2d64.png"
+                  alt=""
+                  aria-hidden="true"
+                  class="head-table-desk__emblem"
+                  referrerpolicy="no-referrer"
+                />
+                <span>PRINCIPAL</span>
+                <span
+                  class="head-table-desk__rule head-table-desk__rule--right"
+                  aria-hidden="true"
+                ></span>
+              </div>
+            </div>
+
+            <div class="stage-lectern stage-lectern--right" aria-hidden="true">
+              <div class="stage-lectern__cutout">
+                <img
+                  src="/assets/aistudio/image_655c0605.png"
+                  alt=""
+                  class="stage-lectern__img"
+                  referrerpolicy="no-referrer"
+                />
+              </div>
+              <span class="stage-lectern__label">ATRIL</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- GRADAS DE ACCESO ENTRE EL ESCENARIO PRINCIPAL Y EL BLOQUE DE BUTACAS -->
+        <div class="stage-transition" aria-hidden="true">
+          <div class="stage-stairs stage-stairs--left">
+            <img
+              src="/assets/aistudio/image_1174a900.png"
+              alt=""
+              class="stage-stairs__img"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+          <div class="stage-stairs stage-stairs--right">
+            <img
+              src="/assets/aistudio/image_1174a900.png"
+              alt=""
+              class="stage-stairs__img"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+        </div>
+
+        <!-- SECCIÓN INFERIOR: Bloque de Butacas (7 filas continuas: 24 a 34) -->
+        <section class="seating-zone" aria-label="BLOQUE DE BUTACAS DEL AUDITORIO">
+          <div class="seating-header">
+            <span class="stage-label">BLOQUE DE BUTACAS</span>
+            <span class="stage-meta">7 FILAS CONTINUAS · 213 LUGARES</span>
+          </div>
+
+          <div class="seating-scroll">
+            <!-- Las 7 filas continuas se generan dinámicamente aquí -->
+            <div id="audience-grid" class="seating-grid"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Tooltip flotante para mostrar CARGO y NOMBRE totalmente en mayúsculas -->
+    <div id="seat-tooltip" class="seat-tooltip" role="tooltip" aria-hidden="true">
+      <div id="tooltip-cargo" class="seat-tooltip__cargo"></div>
+      <div id="tooltip-nombre" class="seat-tooltip__nombre"></div>
+      <div id="tooltip-code" class="seat-tooltip__code"></div>
+    </div>
+
+    <!-- Ventana modal central para seleccionar un invitado de la lista y asignarlo -->
+    <div
+      id="seat-modal-backdrop"
+      class="modal-backdrop"
+      aria-hidden="true"
+    >
+      <div
+        class="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
+        <div class="modal-header">
+          <h2 id="modal-title" class="modal-title">ASIGNAR ASIENTO</h2>
+          <p id="modal-subtitle" class="modal-subtitle">ESTADO: LIBRE</p>
+        </div>
+
+        <form id="seat-form" class="modal-form" novalidate>
+          <div class="form-field">
+            <label for="guest-search-input" class="form-label">
+              SELECCIONAR INVITADO DE LA LISTA
+            </label>
+            <div class="guest-picker">
+              <div class="guest-picker__input-wrap">
+                <input
+                  id="guest-search-input"
+                  type="text"
+                  class="form-input guest-picker__search"
+                  placeholder="BUSCAR POR GRADO, NOMBRE O CARGO..."
+                  autocomplete="off"
+                />
+                <button
+                  id="guest-search-clear"
+                  type="button"
+                  class="guest-picker__clear is-hidden"
+                  aria-label="LIMPIAR BÚSQUEDA"
+                >
+                  ✕
+                </button>
+              </div>
+              <div
+                id="guest-dropdown-list"
+                class="guest-picker__dropdown"
+                role="listbox"
+                aria-label="LISTA DE INVITADOS DISPONIBLES"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Campos autocompletados de solo lectura -->
+          <div class="autofill-box">
+            <div class="form-field">
+              <label for="selected-nombre" class="form-label">
+                GRADO Y NOMBRE (AUTOCOMPLETADO)
+              </label>
+              <input
+                id="selected-nombre"
+                type="text"
+                class="form-input"
+                placeholder="NINGÚN INVITADO SELECCIONADO"
+                readonly
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="selected-cargo" class="form-label">
+                CARGO (AUTOCOMPLETADO)
+              </label>
+              <input
+                id="selected-cargo"
+                type="text"
+                class="form-input"
+                placeholder="SE COMPLETARÁ AL ELEGIR UN INVITADO"
+                readonly
+              />
+            </div>
+
+            <div id="reassign-notice" class="autofill-box__notice"></div>
+          </div>
+
+          <div id="form-error" class="form-error" role="alert"></div>
+
+          <div class="modal-actions">
+            <button
+              id="btn-release"
+              type="button"
+              class="btn btn--danger is-hidden"
+            >
+              LIBERAR ASIENTO
+            </button>
+
+            <div class="modal-actions-right">
+              <button id="btn-cancel" type="button" class="btn btn--secondary">
+                CANCELAR
+              </button>
+              <button id="btn-save" type="submit" class="btn btn--primary">
+                GUARDAR
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      /* ======================================================================
+         LÓGICA DE ASIGNACIÓN DE ASIENTOS — PARANINFO "LIBERTAD"
+         BASE DE DATOS LOCAL DE INVITADOS + ALMACENAMIENTO EN LOCALSTORAGE.
+         TODOS LOS DATOS Y TEXTOS SE MANEJAN ESTRICTAMENTE EN MAYÚSCULAS.
+         ====================================================================== */
+      (function () {
+        "use strict";
+
+        // CLAVE DE ALMACENAMIENTO LOCAL EN LOCALSTORAGE
+        const STORAGE_KEY = "auditorio_asientos_v1";
+
+        // BASE DE DATOS LOCAL DE INVITADOS (ARREGLO DE OBJETOS JSON EN MAYÚSCULAS)
+        const INVITADOS = [
+          // AUTORIDADES POLÍTICAS
+          {
+            ID: "INV-001",
+            CATEGORIA: "AUTORIDADES POLÍTICAS",
+            NOMBRE: "EXCMO. SR. LIC. RODRIGO PAZ PEREIRA",
+            CARGO: "PRESIDENTE CONSTITUCIONAL DEL ESTADO PLURINACIONAL DE BOLIVIA Y CAPITÁN GENERAL DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-002",
+            CATEGORIA: "AUTORIDADES POLÍTICAS",
+            NOMBRE: "SR. ING. ERNESTO JUSTINIANO URENDA",
+            CARGO: "MINISTRO DE DEFENSA",
+          },
+          {
+            ID: "INV-003",
+            CATEGORIA: "AUTORIDADES POLÍTICAS",
+            NOMBRE: "SR. GRAL. BRIG. (SP.) WILLY POZO TORRICO",
+            CARGO: "VICEMINISTRO DE DEFENSA Y COOPERACIÓN AL DESARROLLO INTEGRAL",
+          },
+          {
+            ID: "INV-004",
+            CATEGORIA: "AUTORIDADES POLÍTICAS",
+            NOMBRE: "SR. LIC. ROBERTO DAGNER RIVERO ZIMMERMANN",
+            CARGO: "VICEMINISTRO DE DEFENSA CIVIL",
+          },
+          {
+            ID: "INV-005",
+            CATEGORIA: "AUTORIDADES POLÍTICAS",
+            NOMBRE: "SRA. DIP. XIMENA ARISPE BERNABÉ",
+            CARGO: "PRESIDENTE DE LA COMISIÓN DE GOBIERNO, DEFENSA Y FUERZAS ARMADAS",
+          },
+          {
+            ID: "INV-006",
+            CATEGORIA: "AUTORIDADES POLÍTICAS",
+            NOMBRE: "SR. MANFRED ARMANDO ANTONIO REYES VILLA BACIGALUPI",
+            CARGO: "ALCALDE DEL GOBIERNO AUTÓNOMO MUNICIPAL DE COCHABAMBA",
+          },
+          {
+            ID: "INV-007",
+            CATEGORIA: "AUTORIDADES POLÍTICAS",
+            NOMBRE: "SR. LIC. EDGAR VEIZAGA MONTAÑO",
+            CARGO: "DIRECTOR DEPARTAMENTAL DE EDUCACIÓN DE COCHABAMBA",
+          },
+
+          // AGREGADOS MILITARES EN EL ESTADO PLURINACIONAL DE BOLIVIA
+          {
+            ID: "INV-008",
+            CATEGORIA: "AGREGADOS MILITARES EN EL ESTADO PLURINACIONAL DE BOLIVIA",
+            NOMBRE: "SR. CNL. EB. CRISTIANO ANDRADE ROCHA",
+            CARGO: "AGREGADO MILITAR DE LA REPÚBLICA FEDERATIVA DEL BRASIL",
+          },
+          {
+            ID: "INV-009",
+            CATEGORIA: "AGREGADOS MILITARES EN EL ESTADO PLURINACIONAL DE BOLIVIA",
+            NOMBRE: "SR. CNL. EA. GABRIEL PABLO ABELLO",
+            CARGO: "AGREGADO MILITAR DE LA REPÚBLICA ARGENTINA",
+          },
+          {
+            ID: "INV-010",
+            CATEGORIA: "AGREGADOS MILITARES EN EL ESTADO PLURINACIONAL DE BOLIVIA",
+            NOMBRE: "SR. CNL. EP. MIRKO RENATO KOLICH BISSO",
+            CARGO: "AGREGADO MILITAR DE LA REPÚBLICA DEL PERÚ",
+          },
+          {
+            ID: "INV-011",
+            CATEGORIA: "AGREGADOS MILITARES EN EL ESTADO PLURINACIONAL DE BOLIVIA",
+            NOMBRE: "SR. CNEL. DCEM. ERICO GUSTAVO MEDINA VERA",
+            CARGO: "AGREGADO MILITAR DE LA REPÚBLICA DEL PARAGUAY",
+          },
+
+          // COMANDO EN JEFE DE LAS FF.AA.
+          {
+            ID: "INV-012",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. EJTO. VÍCTOR HUGO BALDERRAMA QUEZADA",
+            CARGO: "COMANDANTE EN JEFE DE LAS FF.AA. DEL ESTADO",
+          },
+          {
+            ID: "INV-013",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. FZA. AÉ. GONZALO RUIZ CISNEROS",
+            CARGO: "JEFE DE ESTADO MAYOR GENERAL DE LAS FF.AA. DEL ESTADO",
+          },
+          {
+            ID: "INV-014",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. ALMTE. ALBERTO PÍO LOZA MACHACA",
+            CARGO: "INSPECTOR GENERAL DE LAS FF.AA. DEL ESTADO",
+          },
+          {
+            ID: "INV-015",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. DIV. AÉ. SERGIO FERNANDO LORA ARAOZ",
+            CARGO: "COMANDANTE GENERAL DE LA FUERZA AÉREA BOLIVIANA",
+          },
+          {
+            ID: "INV-016",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. V. ALMTE. ERNESTO ADALID ALFARO PALMA",
+            CARGO: "COMANDANTE GENERAL DE LA ARMADA BOLIVIANA",
+          },
+          {
+            ID: "INV-017",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. DIV. AÉ. WILLIAM RICARDO FUNES DELGADILLO",
+            CARGO: "RECTOR DE LA UNIVERSIDAD MILITAR DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-018",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. C. ALMTE. AMÉRICO QUINTEROS CHÁVEZ",
+            CARGO: "JEFE DEL DEPARTAMENTO I “PERSONAL” – EMG. DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-019",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. C. ALMTE. WILLIAM ORLANDO CAMACHO MARTÍNEZ",
+            CARGO: "JEFE DEL DEPARTAMENTO II “INTELIGENCIA” – EMG. DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-020",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. DIV. MARCO HUMBERTO JALDÍN GALLARDO",
+            CARGO: "JEFE DEL DEPARTAMENTO III “OPERACIONES” – EMG. DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-021",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. BRIG. AÉ. JULIO JORGE CÉSPEDES QUEVEDO",
+            CARGO: "JEFE DEL DEPARTAMENTO IV “LOGÍSTICA” – EMG. DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-022",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. BRIG. AÉ. MARCELO GUSTAVO BEJARANO MARTÍNEZ",
+            CARGO: "JEFE DEL DEPARTAMENTO V “ACCIÓN CÍVICA Y APOYO AL DESARROLLO” – EMG. DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-023",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. C. ALMTE. CLEMENTE NIVER ARGANDOÑA PEÑALOZA",
+            CARGO: "JEFE DEL DEPARTAMENTO VI “TRANSFORMACIÓN DE LA FUERZA” – EMG. DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-024",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. BRIG. MIGUEL GERMÁN HEREDIA MENDIZÁBAL",
+            CARGO: "JEFE DEL DEPARTAMENTO VII “CIBERDEFENSA” – EMG. DE LAS FF.AA. Y DIRECTOR NACIONAL DE LA ESCUELA DE ALTOS ESTUDIOS NACIONALES",
+          },
+          {
+            ID: "INV-025",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. SOF. MTRE. GABRIEL PARICAGUA CHAMBI",
+            CARGO: "SUBOFICIAL DE COMANDO DEL COMANDO DE LAS FF.AA. DEL ESTADO",
+          },
+          {
+            ID: "INV-026",
+            CATEGORIA: "COMANDO EN JEFE DE LAS FF.AA.",
+            NOMBRE: "SR. GRAL. BRIG. MARCO ANTONIO CABERO MARTÍNEZ",
+            CARGO: "DIRECTOR DE DOCTRINA DEL COMANDO EN JEFE DE LAS FF.AA.",
+          },
+
+          // COMANDO GENERAL DEL EJÉRCITO
+          {
+            ID: "INV-027",
+            CATEGORIA: "COMANDO GENERAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. DIV. HÉCTOR ALEJANDRO ALARCÓN ANTEZANA",
+            CARGO: "COMANDANTE GENERAL DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-028",
+            CATEGORIA: "COMANDO GENERAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. ROSSMER FRANCISCO GUTIÉRREZ LÓPEZ",
+            CARGO: "JEFE DE ESTADO MAYOR GENERAL DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-029",
+            CATEGORIA: "COMANDO GENERAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. JAVIER ERWIN FERNÁNDEZ REVOLLO",
+            CARGO: "INSPECTOR GENERAL DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-030",
+            CATEGORIA: "COMANDO GENERAL DEL EJÉRCITO",
+            NOMBRE: "SR. SOF. MTRE. ELÍAS FLORES LEÓN",
+            CARGO: "SUBOFICIAL DE COMANDO DEL COMANDO GENERAL DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-031",
+            CATEGORIA: "COMANDO GENERAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. ALFREDO MARIO IRRAZABAL GUZMÁN",
+            CARGO: "DIRECTOR GENERAL DE COMUNICACIÓN SOCIAL DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-032",
+            CATEGORIA: "COMANDO GENERAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. JAIME RODRIGO PAZ SOLDÁN PINTO",
+            CARGO: "COMANDANTE DEL INSTITUTO GEOGRÁFICO MILITAR",
+          },
+          {
+            ID: "INV-033",
+            CATEGORIA: "COMANDO GENERAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. DIV. JHONNY ANTEZANA CÁCERES",
+            CARGO: "RECTOR DE LA ESCUELA MILITAR DE INGENIERÍA",
+          },
+          {
+            ID: "INV-034",
+            CATEGORIA: "COMANDO GENERAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. MARIO RAÚL SANDOVAL NAVA",
+            CARGO: "VICERRECTOR DE LA ESCUELA MILITAR DE INGENIERÍA",
+          },
+
+          // ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO
+          {
+            ID: "INV-035",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. FÉLIX MARCELO VILLARROEL SANJINEZ",
+            CARGO: "JEFE DEL DEPARTAMENTO I – PERSONAL",
+          },
+          {
+            ID: "INV-036",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. JOSÉ ANTONIO CAMACHO ARANCIBIA",
+            CARGO: "JEFE DEL DEPARTAMENTO II – INTELIGENCIA",
+          },
+          {
+            ID: "INV-037",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. VÍCTOR HUGO SORIA GALVARRO CHAVARRÍA",
+            CARGO: "JEFE DEL DEPARTAMENTO III – OPERACIONES",
+          },
+          {
+            ID: "INV-038",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. EDMUNDO GUERY SORIA RODRIGO",
+            CARGO: "JEFE DEL DEPARTAMENTO IV – LOGÍSTICA",
+          },
+          {
+            ID: "INV-039",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. AIBEN VLADIMIR BALDIVIEZO BALDIVIEZO",
+            CARGO: "JEFE DEL DEPARTAMENTO V – AC/OC PARTICIPACIÓN EN EL DESARROLLO",
+          },
+          {
+            ID: "INV-040",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. AMILCAR ÁLVAREZ VACA",
+            CARGO: "JEFE DEL DEPARTAMENTO VI – TRANSFORMACIÓN DE LA FUERZA",
+          },
+          {
+            ID: "INV-041",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. BORIS EIVER GUTIÉRREZ NAVA",
+            CARGO: "COMANDANTE DE UNIDADES DEPENDIENTES DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-042",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. MY. DIM. GUIDO MARISCAL TERCEROS",
+            CARGO: "DIRECTOR GENERAL ADMINISTRATIVO Y FINANCIERO DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-043",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. ROBERTO MIRANDA ROJAS",
+            CARGO: "DIRECTOR GENERAL DE INVESTIGACIÓN Y ESTUDIOS ESTRATÉGICOS DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-044",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. BORIS GONZALO MEDRANO MARTÍNEZ",
+            CARGO: "DIRECTOR GENERAL DE BIENESTAR Y SEGURIDAD SOCIAL DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-045",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. RUBÉN NICOLÁS VARGAS VILLA",
+            CARGO: "DIRECTOR GENERAL DE JURÍDICA DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-046",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. ERICK BLANCO RODRÍGUEZ",
+            CARGO: "DIRECTOR GENERAL DE BIENES Y PATRIMONIO DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-047",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. COM. SAÚL LEONARDO ZÁRATE SUXO",
+            CARGO: "DIRECTOR GENERAL DE PSICOLOGÍA DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-048",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. TCNL. DAEN. RONNALD DOUGLAS BUSTILLOS SALVATIERRA",
+            CARGO: "DIRECTOR GENERAL DE INFRAESTRUCTURA DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-049",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. CAP. INF. JORGE ÁLVARO CRUZ WILCARANI",
+            CARGO: "DIRECTOR GENERAL ACC. DE ESTUDIOS ESTRATÉGICOS DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-050",
+            CATEGORIA: "ESTADO MAYOR COORDINADOR Y PERSONAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. MIGUEL ÁNGEL CORONADO SANJINÉS",
+            CARGO: "DIRECTOR GENERAL TERRITORIAL MILITAR",
+          },
+
+          // ESTADO MAYOR ESPECIAL DEL EJÉRCITO
+          {
+            ID: "INV-051",
+            CATEGORIA: "ESTADO MAYOR ESPECIAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. ROBERT NERIO JORDÁN FUNK",
+            CARGO: "COMANDANTE DE PRODUCCIÓN Y ECOLOGÍA DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-052",
+            CATEGORIA: "ESTADO MAYOR ESPECIAL DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. EDSON OMAR PEÑARANDA ASTURIZAGA",
+            CARGO: "COMANDANTE DE INFORMACIÓN Y CIBERESPACIO DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-053",
+            CATEGORIA: "ESTADO MAYOR ESPECIAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. WILLMAR JOAQUÍN ROJAS AYLLÓN",
+            CARGO: "COMANDANTE DE ARTILLERÍA DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-054",
+            CATEGORIA: "ESTADO MAYOR ESPECIAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. GONZALO CRUZ CHUQUIMIA RADA",
+            CARGO: "COMANDANTE DE COMUNICACIONES DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-055",
+            CATEGORIA: "ESTADO MAYOR ESPECIAL DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. MARCELO ANGULO ANTEZANA",
+            CARGO: "COMANDANTE DE AVIACIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-056",
+            CATEGORIA: "ESTADO MAYOR ESPECIAL DEL EJÉRCITO",
+            NOMBRE: "SR. TCNL. ING. NELSON ALBERTO DAZA GARCÍA",
+            CARGO: "COMANDANTE ACC. DE INGENIEROS MILITARES DEL EJÉRCITO",
+          },
+
+          // FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES
+          {
+            ID: "INV-057",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. GRAL. BRIG. CARMELO EDUARDO ARDAYA FARÍA",
+            CARGO: "DECANO DE LA FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+          },
+          {
+            ID: "INV-058",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. CNL. DAEN. WILMAR FERNANDO CLAROS CORIA",
+            CARGO: "VICEDECANO DE LA FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+          },
+          {
+            ID: "INV-059",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. CNL. DAEN. JHORS DOUGLAS ALAVE GUZMÁN",
+            CARGO: "COMANDANTE DE LA ESCUELA DE APLICACIÓN DE ARMAS DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-060",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. CNL. DAEN. JORGE RONALD ZELAYA JEREZ",
+            CARGO: "COMANDANTE DE LA EMIE",
+          },
+          {
+            ID: "INV-061",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. GRAL. BRIG. ÁLVARO ARMANDO ALARCÓN ANTEZANA",
+            CARGO: "COMANDANTE DEL COLEGIO MILITAR DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-062",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. CNL. DAEN. MARCO ANTONIO CANDIA PEÑALOZA",
+            CARGO: "COMANDANTE DE LA ESCUELA MILITAR DE SARGENTOS DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-063",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. CNL. DAEN. DANIEL GONZALO SAAVEDRA BADANI",
+            CARGO: "COMANDANTE DE LA ESCUELA MILITAR DE MÚSICA DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-064",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. CNL. DAEN. RONALD FÉLIX ZÁRATE AYLLÓN",
+            CARGO: "COMANDANTE DE LA ESCUELA MILITAR DE TOPOGRAFÍA DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-065",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. TCNL. DEM. PAOLO CÉSAR GARCÍA LLANOS",
+            CARGO: "COMANDANTE DE LA ESCUELA MILITAR DE EQUITACIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-066",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. CNL. DAEN. RUBÉN DARÍO RUEDA PARDO",
+            CARGO: "COMANDANTE DE LA ESCUELA DE IDIOMAS DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-067",
+            CATEGORIA: "FACULTAD DE CIENCIAS Y ARTES MILITARES TERRESTRES",
+            NOMBRE: "SR. TCNL. DEM. SERGIO CRISTOPHER ANTEZANA SARDÓN",
+            CARGO: "COMANDANTE DEL LICEO MILITAR DEL EJÉRCITO",
+          },
+
+          // GRANDES UNIDADES DE COMBATE DEL EJÉRCITO
+          {
+            ID: "INV-068",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. OMAR FREDDY PÉREZ MENDIZÁBAL",
+            CARGO: "COMANDANTE DE LA DIVISIÓN MECANIZADA 1",
+          },
+          {
+            ID: "INV-069",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. RICARDO DAVID ESCALERA RIVERO",
+            CARGO: "COMANDANTE DE LA PRIMERA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-070",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. WILLIAM EDGAR REVUELTA ROSALES",
+            CARGO: "COMANDANTE DE LA SEGUNDA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-071",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. LUIS ALBERTO ARAOZ MARTÍNEZ",
+            CARGO: "COMANDANTE DE LA TERCERA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-072",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. JOSÉ GILBER BALDERRAMA SASARI",
+            CARGO: "COMANDANTE DE LA CUARTA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-073",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. CARLOS JAVIER VALVERDE FERRUFINO",
+            CARGO: "COMANDANTE DE LA QUINTA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-074",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. LUIS FERNANDO ORTIZ ANTEZANA",
+            CARGO: "COMANDANTE DE LA SEXTA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-075",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. JUAN JAVIER ZEBALLOS CABALLERO",
+            CARGO: "COMANDANTE DE LA SÉPTIMA DIVISIÓN DEL EJÉRCITO Y CEO “CENTRAL”",
+          },
+          {
+            ID: "INV-076",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. SOF. MTRE. ROBERTO RAFAEL CHÁVEZ SEMPÉRTEGUI",
+            CARGO: "SUBOFICIAL DE COMANDO DE LA SÉPTIMA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-077",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. RIDER BISMARK CALZADILLA GUTIÉRREZ",
+            CARGO: "COMANDANTE DE LA OCTAVA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-078",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. GRAL. BRIG. FRANZ LUCIO ANDRADE LOZA",
+            CARGO: "COMANDANTE DE LA NOVENA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-079",
+            CATEGORIA: "GRANDES UNIDADES DE COMBATE DEL EJÉRCITO",
+            NOMBRE: "SR. CNL. DAEN. HENRY GERMÁN SANDOVAL LÓPEZ",
+            CARGO: "COMANDANTE DE LA DÉCIMA DIVISIÓN DEL EJÉRCITO",
+          },
+
+          // REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA
+          {
+            ID: "INV-080",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. GERSON RENÉ BRITO PÉREZ",
+            CARGO: "JEFE DE ESTADO MAYOR DE LA SÉPTIMA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-081",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. DANY TORRICO MONTAÑO",
+            CARGO: "INSPECTOR DE LA SÉPTIMA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-082",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. MIGUEL EDUARDO SANTIESTEBAN STROEBEL",
+            CARGO: "COMANDANTE DEL RIAEROTRANS-18 “VICTORIA”",
+          },
+          {
+            ID: "INV-083",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. MARCO ANTONIO PARDO GANDARILLAS",
+            CARGO: "COMANDANTE DEL RAA-7 “TUMUSLA”",
+          },
+          {
+            ID: "INV-084",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. ARIEL ESCOBAR MOLINA",
+            CARGO: "COMANDANTE DEL BAT. ING. V “TCNL. OVANDO”",
+          },
+          {
+            ID: "INV-085",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. OLIVER DAIVIS CRESPO CARVAJAL",
+            CARGO: "COMANDANTE DEL RI-2 “MCAL. SUCRE”",
+          },
+          {
+            ID: "INV-086",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. CRISTIAN REVOLLO BECERRA",
+            CARGO: "COMANDANTE DEL RI-26 “AZURDUY”",
+          },
+          {
+            ID: "INV-087",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. STEVENS ABNER FARFÁN TAPIA",
+            CARGO: "COMANDANTE DEL RPM-3 “MCAL. E. ARZE”",
+          },
+          {
+            ID: "INV-088",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. JHONNY HUMBERTO CAMACHO FORO",
+            CARGO: "DIRECTOR DE GRADO DE LA UNIDAD ACADÉMICA COCHABAMBA – EMI",
+          },
+          {
+            ID: "INV-089",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. JIMMY WILDERH VELARDE CAMACHO",
+            CARGO: "COMANDANTE DEL DISTRITO GEOGRÁFICO MILITAR",
+          },
+          {
+            ID: "INV-090",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. FÉLIX EDUARDO HERRERA TORREZ",
+            CARGO: "COMANDANTE DE LA REGIÓN MILITAR N° 7",
+          },
+          {
+            ID: "INV-091",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. FRANZ JHOVANNY PARRADO CLAROS",
+            CARGO: "COMANDANTE DEL GCAE-I “GRAL. APÓSTOL SANTIAGO”",
+          },
+          {
+            ID: "INV-092",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. MARCELO AVALOS ORTUÑO",
+            CARGO: "COMANDANTE DE LA ETOME.",
+          },
+          {
+            ID: "INV-093",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DIM. DAVID TERRAZAS CHÁVEZ",
+            CARGO: "COMANDANTE DEL BPE. “TTE. VÍCTOR EDUARDO”",
+          },
+          {
+            ID: "INV-094",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DIM. JESÚS CALDERÓN BOTELLO",
+            CARGO: "COMANDANTE DEL BPE. I “DR. MARTÍN CÁRDENAS”",
+          },
+          {
+            ID: "INV-095",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. TCNL. DEM. RAÚL VILLANUEVA JAITA",
+            CARGO: "COMANDANTE DEL BAT. TRANS-III “SOF. RAÚL CORNEJO”",
+          },
+          {
+            ID: "INV-096",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. JOSÉ LUIS TABOADA BARRIENTOS",
+            CARGO: "COMANDANTE DE LA SEGUNDA BRIGADA AÉREA",
+          },
+          {
+            ID: "INV-097",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. RONALD MARCELO FUNES DELGADILLO",
+            CARGO: "COMANDANTE DEL POLITÉCNICO AERONÁUTICO",
+          },
+          {
+            ID: "INV-098",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CAP. NAV. DAEN. FRANKIE SILVER VILLEGAS SANDOVAL",
+            CARGO: "DIRECTOR DE LA ESCUELA DE ALTOS ESTUDIOS NACIONALES – COCHABAMBA",
+          },
+          {
+            ID: "INV-099",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CAP. NAV. DAEN. VÍCTOR HUGO VEGA GARECA",
+            CARGO: "COMANDANTE DEL ÁREA NAVAL N° 1 COCHABAMBA",
+          },
+          {
+            ID: "INV-100",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CAP. NAV. DAEN. FRANCO JAIME PARDO CASSAB",
+            CARGO: "DIRECTOR DE LA ESCUELA NAVAL MILITAR",
+          },
+          {
+            ID: "INV-101",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. JULIO CÉSAR ALCÓN GUARACHI",
+            CARGO: "COMANDANTE DE LA ESCUELA DE COMANDO Y ESTADO MAYOR AÉREO",
+          },
+          {
+            ID: "INV-102",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. GRAL. BRIG. EDUARDO GONZALO NOGALES GRAGEDA",
+            CARGO: "COMANDANTE DEL CEO “CENTRAL”",
+          },
+          {
+            ID: "INV-103",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. ÁNGEL FEDERICO PABÓN GUTIÉRREZ",
+            CARGO: "SUBDIRECTOR NACIONAL DE LA ACADEMIA DE HISTORIA MILITAR",
+          },
+          {
+            ID: "INV-104",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. JUAN CARLOS BETANCOUR RIVERO",
+            CARGO: "SEGUNDO COMANDANTE DEL CEO “CENTRAL”",
+          },
+          {
+            ID: "INV-105",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. JERÓNIMO WILFREDO JORDÁN PANOZO",
+            CARGO: "JEFE DE ESTUDIOS DE LA ESCUELA DE APLICACIÓN DE ARMAS DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-106",
+            CATEGORIA: "REPARTICIONES MILITARES Y PP. UU. GUARNICIÓN COCHABAMBA",
+            NOMBRE: "SR. CNL. DAEN. BORIS JUAN VÉLEZ OLAGUIBEL",
+            CARGO: "COMANDANTE DE LA ESCUELA DE PERFECCIONAMIENTO TÉCNICO AERONÁUTICO",
+          },
+
+          // INVITADOS ESPECIALES
+          {
+            ID: "INV-107",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. GRAL. BRIG. JUAN JOSÉ GARCÍA PAZ",
+            CARGO: "GERENTE GENERAL DE LA CORPORACIÓN DEL SEGURO SOCIAL MILITAR",
+          },
+          {
+            ID: "INV-108",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. GRAL. BRIG. MOISÉS JOSÉ SHIRIQUI RAPP",
+            CARGO: "JEFE DE LA CASA MILITAR DE SU EXCELENCIA",
+          },
+          {
+            ID: "INV-109",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. CNL. DAEN. (RA.) JOSÉ MAURICE CASTRO PAUTRAT",
+            CARGO: "VICEMINISTRO DE LUCHA CONTRA EL CONTRABANDO",
+          },
+          {
+            ID: "INV-110",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. GRAL. EJTO. (SP.) FERNANDO ARAMAYO MERCADO",
+            CARGO: "PRESIDENTE DE LA UNIÓN DEL CUERPO DE GENERALES Y ALMIRANTES FILIAL COCHABAMBA",
+          },
+          {
+            ID: "INV-111",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. GRAL. BRIG. (SP.) ERICK FERRUFINO MENECES",
+            CARGO: "PRESIDENTE DE LA UNIÓN DEL CUERPO DE GENERALES Y ALMIRANTES DEL SERVICIO PASIVO DE LAS FF.AA.",
+          },
+          {
+            ID: "INV-112",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. CORONEL MSC. CAD. HENRY RAMIRO ONTIVEROS GAMBARTE",
+            CARGO: "COMANDANTE DEPARTAMENTAL DE LA POLICÍA DE COCHABAMBA",
+          },
+          {
+            ID: "INV-113",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. CNL. DAEN. DANNY OSVALDO CUADROS ROJAS",
+            CARGO: "JEFE DE ESTADO MAYOR DE LA OCTAVA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-114",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. CNL. DAEN. EDSON YURI SEJAS CRESPO",
+            CARGO: "INSPECTOR DIVISIONARIO DE LA OCTAVA DIVISIÓN DEL EJÉRCITO",
+          },
+          {
+            ID: "INV-115",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. CNL. DAEN. ÁLVARO RENÉ VARGAS RODRÍGUEZ",
+            CARGO: "DIRECTOR GENERAL DE ZONAS FRONTERIZAS DEL MINISTERIO DE DEFENSA",
+          },
+          {
+            ID: "INV-116",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. CNL. DAEN. (SP.) JUAN CARLOS SOLIZ TORRICO",
+            CARGO: "PRESIDENTE DE LA UNIÓN DE MILITARES DEL SERVICIO PASIVO FILIAL COCHABAMBA",
+          },
+          {
+            ID: "INV-117",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. MY. INT. OEMA. RICARDO DO SANTOS SALES",
+            CARGO: "PROFESOR INVITADO DE LA REPÚBLICA FEDERATIVA DEL BRASIL",
+          },
+          {
+            ID: "INV-118",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. TTE. CRL. OEM. MICHEL JOSEPH LATORRE SOSAYA",
+            CARGO: "PROFESOR INVITADO DE LA REPÚBLICA DEL PERÚ",
+          },
+          {
+            ID: "INV-119",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. TC. OEM. CRISTIAN JAVIER SILVA",
+            CARGO: "PROFESOR INVITADO DE LA REPÚBLICA ARGENTINA",
+          },
+          {
+            ID: "INV-120",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. GRAL. BRIG. (SP.) JOSÉ SOLIZ GEMIO",
+            CARGO: "INVITADO ESPECIAL",
+          },
+          {
+            ID: "INV-121",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. GRAL. BRIG. (SP.) RAÚL RUBÍN DE CELIS VATTUONE",
+            CARGO: "VICEPRESIDENTE NACIONAL DEL CUERPO DE GENERALES Y ALMIRANTES DEL SERVICIO PASIVO",
+          },
+          {
+            ID: "INV-122",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. CNL. DAEN. (SP.) PACÍFICO ZÚÑIGA",
+            CARGO: "INVITADO ESPECIAL",
+          },
+          {
+            ID: "INV-123",
+            CATEGORIA: "INVITADOS ESPECIALES",
+            NOMBRE: "SR. CNL. DAEN. GIOVANNI BARRERA TEJERINA",
+            CARGO: "JEFE SECCIÓN DESTINOS DEL DPTO. I – PERS",
+          },
+        ].map((item) => ({
+          ID: item.ID.toUpperCase(),
+          CATEGORIA: item.CATEGORIA.toUpperCase(),
+          NOMBRE: item.NOMBRE.toUpperCase(),
+          CARGO: item.CARGO.toUpperCase(),
+        }));
+
+        const GUEST_MAP = new Map(INVITADOS.map((g) => [g.ID, g]));
+
+        // CONFIGURACIÓN ESTRUCTURAL EXACTA DEL AUDITORIO (224 LUGARES TOTALES)
+        const HEAD_TABLE_COUNT = 11; // MP-01 A MP-11 (MP-06 ES PRESIDENCIA CENTRAL)
+        const HEAD_TABLE_CENTER_INDEX = 6;
+        const AUDIENCE_ROWS = [
+          { rowNumber: 1, count: 24 },
+          { rowNumber: 2, count: 29 },
+          { rowNumber: 3, count: 30 },
+          { rowNumber: 4, count: 31 },
+          { rowNumber: 5, count: 32 },
+          { rowNumber: 6, count: 33 },
+          { rowNumber: 7, count: 34 },
+        ];
+
+        const TOTAL_SEATS =
+          HEAD_TABLE_COUNT +
+          AUDIENCE_ROWS.reduce((acc, row) => acc + row.count, 0);
+
+        // REFERENCIAS A ELEMENTOS DEL DOM
+        const headTableContainer = document.getElementById("head-table-seats");
+        const audienceGrid = document.getElementById("audience-grid");
+        const occupancyCounter = document.getElementById("occupancy-counter");
+
+        const tooltipEl = document.getElementById("seat-tooltip");
+        const tooltipCargoEl = document.getElementById("tooltip-cargo");
+        const tooltipNombreEl = document.getElementById("tooltip-nombre");
+        const tooltipCodeEl = document.getElementById("tooltip-code");
+
+        const modalBackdrop = document.getElementById("seat-modal-backdrop");
+        const modalTitle = document.getElementById("modal-title");
+        const modalSubtitle = document.getElementById("modal-subtitle");
+        const seatForm = document.getElementById("seat-form");
+        const guestSearchInput = document.getElementById("guest-search-input");
+        const guestSearchClear = document.getElementById("guest-search-clear");
+        const guestDropdownList = document.getElementById("guest-dropdown-list");
+        const selectedNombreInput = document.getElementById("selected-nombre");
+        const selectedCargoInput = document.getElementById("selected-cargo");
+        const reassignNotice = document.getElementById("reassign-notice");
+        const formError = document.getElementById("form-error");
+        const btnRelease = document.getElementById("btn-release");
+        const btnCancel = document.getElementById("btn-cancel");
+
+        // REFERENCIAS DEL WIDGET LATERAL DE INVITADOS
+        const guestsTabBtn = document.getElementById("guests-tab-btn");
+        const guestsTabCount = document.getElementById("guests-tab-count");
+        const guestsDrawer = document.getElementById("guests-drawer");
+        const guestsDrawerBackdrop = document.getElementById("guests-drawer-backdrop");
+        const guestsDrawerClose = document.getElementById("guests-drawer-close");
+        const guestsDrawerStats = document.getElementById("guests-drawer-stats");
+        const drawerSearchInput = document.getElementById("drawer-search-input");
+        const guestsDrawerList = document.getElementById("guests-drawer-list");
+        const drawerFilterBtns = Array.from(
+          document.querySelectorAll(".guests-drawer__filters .filter-btn")
+        );
+
+        // ESTADO EN MEMORIA
+        let assignments = loadAssignments();
+        let activeSeatId = null;
+        let selectedGuestId = null;
+        let lastTriggerButton = null;
+        let drawerFilter = "ALL";
+        let highlightTimer = null;
+
+        // ÍNDICE RÁPIDO DE METADATOS Y NODOS POR ID DE ASIENTO
+        const seatRegistry = new Map();
+
+        /* --------------------------------------------------------------------
+           UTILIDADES DE FORMATO (MAYÚSCULAS), BÚSQUEDA Y PERSISTENCIA
+           -------------------------------------------------------------------- */
+        function pad2(num) {
+          return String(num).padStart(2, "0");
+        }
+
+        function toUpper(value) {
+          return String(value || "").trim().toUpperCase();
+        }
+
+        function normalizeSearch(value) {
+          return toUpper(value)
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+        }
+
+        function normalizeAssignmentRecord(record) {
+          if (!record || typeof record !== "object") return null;
+
+          // FORMATO NUEVO CON INVITADO DE LA BASE DE DATOS LOCAL
+          if (record.NOMBRE || record.CARGO) {
+            return {
+              guestId: record.guestId ? toUpper(record.guestId) : null,
+              NOMBRE: toUpper(record.NOMBRE),
+              CARGO: toUpper(record.CARGO),
+              CATEGORIA: toUpper(record.CATEGORIA || ""),
+            };
+          }
+
+          // COMPATIBILIDAD CON REGISTROS ANTERIORES GUARDADOS EN LOCALSTORAGE
+          if (record.gradoCargo || record.nombre || record.apellido) {
+            const nombreCompuesto = toUpper(
+              `${record.nombre || ""} ${record.apellido || ""}`
+            );
+            return {
+              guestId: null,
+              NOMBRE: nombreCompuesto,
+              CARGO: toUpper(record.gradoCargo || ""),
+              CATEGORIA: "",
+            };
+          }
+
+          return null;
+        }
+
+        function loadAssignments() {
+          try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return {};
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              const normalized = {};
+              Object.keys(parsed).forEach((seatId) => {
+                const clean = normalizeAssignmentRecord(parsed[seatId]);
+                if (clean && (clean.NOMBRE || clean.CARGO)) {
+                  normalized[toUpper(seatId)] = clean;
+                }
+              });
+              return normalized;
+            }
+          } catch (error) {
+            console.warn("NO FUE POSIBLE LEER LOCALSTORAGE:", error);
+          }
+          return {};
+        }
+
+        function persistAssignments() {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(assignments));
+          } catch (error) {
+            console.warn("NO FUE POSIBLE GUARDAR EN LOCALSTORAGE:", error);
+          }
+        }
+
+        // MAPA INVERSO: GUEST ID -> SEAT ID ASIGNADO
+        function getGuestSeatMap() {
+          const map = new Map();
+          Object.entries(assignments).forEach(([seatId, occupant]) => {
+            if (!seatRegistry.has(seatId)) return;
+            if (occupant && occupant.guestId) {
+              map.set(occupant.guestId, seatId);
+            } else if (occupant && occupant.NOMBRE) {
+              const matched = INVITADOS.find((g) => g.NOMBRE === occupant.NOMBRE);
+              if (matched) {
+                map.set(matched.ID, seatId);
+              }
+            }
+          });
+          return map;
+        }
+
+        /* --------------------------------------------------------------------
+           RENDERIZADO DE LA MESA PRINCIPAL Y DEL BLOQUE DE BUTACAS
+           -------------------------------------------------------------------- */
+        function createSeatButton(meta) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "seat-btn";
+          btn.dataset.seatId = meta.id;
+          btn.textContent = meta.shortNumber;
+
+          if (meta.section === "head") {
+            btn.classList.add("seat-btn--head");
+            if (meta.isCenter) {
+              btn.classList.add("seat-btn--center");
+            }
+          }
+
+          btn.addEventListener("click", () => openModal(meta.id, btn));
+          btn.addEventListener("mouseenter", () => showTooltip(meta.id, btn));
+          btn.addEventListener("mouseleave", hideTooltip);
+          btn.addEventListener("focus", () => showTooltip(meta.id, btn));
+          btn.addEventListener("blur", hideTooltip);
+
+          seatRegistry.set(meta.id, { meta, element: btn });
+          syncSeatAppearance(meta.id);
+          return btn;
+        }
+
+        function renderAuditorium() {
+          // 1. GENERAR LOS 11 PUESTOS DE LA MESA PRINCIPAL
+          const headFragment = document.createDocumentFragment();
+          for (let i = 1; i <= HEAD_TABLE_COUNT; i++) {
+            const isCenter = i === HEAD_TABLE_CENTER_INDEX;
+            const seatId = `MP-${pad2(i)}`;
+            const meta = {
+              id: seatId,
+              section: "head",
+              shortNumber: pad2(i),
+              isCenter,
+              displayTitle: isCenter
+                ? `MESA PRINCIPAL · PUESTO ${pad2(i)} (PRESIDENCIA)`
+                : `MESA PRINCIPAL · PUESTO ${pad2(i)}`,
+            };
+            headFragment.appendChild(createSeatButton(meta));
+          }
+          headTableContainer.appendChild(headFragment);
+
+          // 2. GENERAR LAS 7 FILAS CONTINUAS DEL BLOQUE DE BUTACAS (DE DERECHA A IZQUIERDA)
+          const audienceFragment = document.createDocumentFragment();
+          AUDIENCE_ROWS.forEach(({ rowNumber, count }) => {
+            const rowEl = document.createElement("div");
+            rowEl.className = "seat-row";
+            rowEl.setAttribute("role", "group");
+            rowEl.setAttribute("aria-label", `FILA ${rowNumber}, ${count} BUTACAS`);
+
+            const leftLabel = document.createElement("span");
+            leftLabel.className = "row-label";
+            leftLabel.textContent = `F${rowNumber}`;
+            leftLabel.setAttribute("aria-hidden", "true");
+
+            const seatsWrapper = document.createElement("div");
+            seatsWrapper.className = "row-seats";
+
+            for (let col = count; col >= 1; col--) {
+              const seatId = `F${rowNumber}-${pad2(col)}`;
+              const meta = {
+                id: seatId,
+                section: "audience",
+                shortNumber: pad2(col),
+                isCenter: false,
+                displayTitle: `FILA ${rowNumber} · BUTACA ${pad2(col)}`,
+              };
+              seatsWrapper.appendChild(createSeatButton(meta));
+            }
+
+            const rightLabel = document.createElement("span");
+            rightLabel.className = "row-label";
+            rightLabel.textContent = `F${rowNumber}`;
+            rightLabel.setAttribute("aria-hidden", "true");
+
+            rowEl.appendChild(leftLabel);
+            rowEl.appendChild(seatsWrapper);
+            rowEl.appendChild(rightLabel);
+            audienceFragment.appendChild(rowEl);
+          });
+
+          audienceGrid.appendChild(audienceFragment);
+          updateOccupancyCounter();
+          renderGuestsDrawer();
+        }
+
+        /* --------------------------------------------------------------------
+           ACTUALIZACIÓN VISUAL DE ESTADO (LIBRE / OCUPADO) Y CONTADOR
+           -------------------------------------------------------------------- */
+        function syncSeatAppearance(seatId) {
+          const entry = seatRegistry.get(seatId);
+          if (!entry) return;
+
+          const { meta, element } = entry;
+          const occupant = assignments[seatId];
+
+          if (occupant) {
+            const summary = `${toUpper(occupant.CARGO)} — ${toUpper(occupant.NOMBRE)}`;
+            element.classList.add("is-occupied");
+            element.setAttribute("aria-label", `${meta.displayTitle} — OCUPADO: ${summary}`);
+            element.setAttribute("data-occupied", "true");
+          } else {
+            element.classList.remove("is-occupied");
+            element.setAttribute("aria-label", `${meta.displayTitle} — LIBRE`);
+            element.removeAttribute("data-occupied");
+          }
+        }
+
+        function updateOccupancyCounter() {
+          const occupiedCount = Object.keys(assignments).filter((id) =>
+            seatRegistry.has(id)
+          ).length;
+          occupancyCounter.textContent = `${occupiedCount} / ${TOTAL_SEATS}`;
+          guestsTabCount.textContent = String(INVITADOS.length);
+        }
+
+        function highlightSeat(seatId) {
+          const entry = seatRegistry.get(seatId);
+          if (!entry) return;
+
+          if (highlightTimer) {
+            window.clearTimeout(highlightTimer);
+          }
+
+          seatRegistry.forEach(({ element }) =>
+            element.classList.remove("is-highlighted")
+          );
+
+          entry.element.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+          entry.element.classList.add("is-highlighted");
+          showTooltip(seatId, entry.element);
+
+          highlightTimer = window.setTimeout(() => {
+            entry.element.classList.remove("is-highlighted");
+            hideTooltip();
+          }, 2200);
+        }
+
+        /* --------------------------------------------------------------------
+           TOOLTIP AL PASAR EL CURSOR (CARGO Y NOMBRE EN MAYÚSCULAS)
+           -------------------------------------------------------------------- */
+        function showTooltip(seatId, targetEl) {
+          const occupant = assignments[seatId];
+          if (!occupant) {
+            hideTooltip();
+            return;
+          }
+
+          tooltipCargoEl.textContent = toUpper(occupant.CARGO);
+          tooltipNombreEl.textContent = toUpper(occupant.NOMBRE);
+          tooltipCodeEl.textContent = `ASIENTO: ${toUpper(seatId)}`;
+
+          tooltipEl.classList.add("is-visible");
+          tooltipEl.setAttribute("aria-hidden", "false");
+
+          const seatRect = targetEl.getBoundingClientRect();
+          const tipRect = tooltipEl.getBoundingClientRect();
+          const margin = 10;
+
+          let left = seatRect.left + seatRect.width / 2 - tipRect.width / 2;
+          left = Math.max(
+            margin,
+            Math.min(left, window.innerWidth - tipRect.width - margin)
+          );
+
+          let top = seatRect.top - tipRect.height - 10;
+          if (top < margin) {
+            top = seatRect.bottom + 10;
+          }
+
+          tooltipEl.style.left = `${Math.round(left)}px`;
+          tooltipEl.style.top = `${Math.round(top)}px`;
+        }
+
+        function hideTooltip() {
+          tooltipEl.classList.remove("is-visible");
+          tooltipEl.setAttribute("aria-hidden", "true");
+        }
+
+        /* --------------------------------------------------------------------
+           WIDGET LATERAL IZQUIERDO DE INVITADOS (OCULTO POR DEFECTO)
+           -------------------------------------------------------------------- */
+        function openGuestsDrawer() {
+          renderGuestsDrawer();
+          guestsDrawer.classList.add("is-open");
+          guestsDrawer.setAttribute("aria-hidden", "false");
+          guestsDrawerBackdrop.classList.add("is-open");
+          guestsDrawerBackdrop.setAttribute("aria-hidden", "false");
+          guestsTabBtn.setAttribute("aria-expanded", "true");
+        }
+
+        function closeGuestsDrawer() {
+          guestsDrawer.classList.remove("is-open");
+          guestsDrawer.setAttribute("aria-hidden", "true");
+          guestsDrawerBackdrop.classList.remove("is-open");
+          guestsDrawerBackdrop.setAttribute("aria-hidden", "true");
+          guestsTabBtn.setAttribute("aria-expanded", "false");
+        }
+
+        function toggleGuestsDrawer() {
+          if (guestsDrawer.classList.contains("is-open")) {
+            closeGuestsDrawer();
+          } else {
+            openGuestsDrawer();
+          }
+        }
+
+        function renderGuestsDrawer() {
+          const guestSeatMap = getGuestSeatMap();
+          const assignedTotal = guestSeatMap.size;
+          guestsDrawerStats.textContent = `${assignedTotal} ASIGNADOS DE ${INVITADOS.length} INVITADOS`;
+
+          const query = normalizeSearch(drawerSearchInput.value);
+          const filtered = INVITADOS.filter((guest) => {
+            const assignedSeat = guestSeatMap.get(guest.ID);
+            if (drawerFilter === "ASSIGNED" && !assignedSeat) return false;
+            if (drawerFilter === "PENDING" && assignedSeat) return false;
+            if (!query) return true;
+
+            const haystack = normalizeSearch(
+              `${guest.NOMBRE} ${guest.CARGO} ${guest.CATEGORIA} ${assignedSeat || ""}`
+            );
+            return haystack.includes(query);
+          });
+
+          guestsDrawerList.innerHTML = "";
+
+          if (filtered.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "guest-picker__empty";
+            empty.textContent = "NO SE ENCONTRARON INVITADOS CON ESE CRITERIO.";
+            guestsDrawerList.appendChild(empty);
+            return;
+          }
+
+          // AGRUPAR POR CATEGORÍA PRESERVANDO EL ORDEN PROTOCOLAR
+          const groups = new Map();
+          filtered.forEach((guest) => {
+            if (!groups.has(guest.CATEGORIA)) {
+              groups.set(guest.CATEGORIA, []);
+            }
+            groups.get(guest.CATEGORIA).push(guest);
+          });
+
+          const fragment = document.createDocumentFragment();
+          groups.forEach((items, categoria) => {
+            const section = document.createElement("div");
+            section.className = "guests-category";
+
+            const heading = document.createElement("div");
+            heading.className = "guests-category__heading";
+            heading.textContent = `${categoria} (${items.length})`;
+            section.appendChild(heading);
+
+            items.forEach((guest) => {
+              const assignedSeat = guestSeatMap.get(guest.ID);
+              const card = document.createElement("div");
+              card.className = assignedSeat
+                ? "guest-card guest-card--assigned"
+                : "guest-card";
+
+              const top = document.createElement("div");
+              top.className = "guest-card__top";
+
+              const nameEl = document.createElement("div");
+              nameEl.className = "guest-card__name";
+              nameEl.textContent = guest.NOMBRE;
+
+              const badge = document.createElement("span");
+              badge.className = assignedSeat
+                ? "guest-card__badge guest-card__badge--assigned"
+                : "guest-card__badge guest-card__badge--pending";
+              badge.textContent = assignedSeat ? assignedSeat : "SIN ASIGNAR";
+
+              top.appendChild(nameEl);
+              top.appendChild(badge);
+
+              const cargoEl = document.createElement("div");
+              cargoEl.className = "guest-card__cargo";
+              cargoEl.textContent = guest.CARGO;
+
+              card.appendChild(top);
+              card.appendChild(cargoEl);
+
+              if (assignedSeat) {
+                card.title = `VER UBICACIÓN EN ASIENTO ${assignedSeat}`;
+                card.addEventListener("click", () => {
+                  closeGuestsDrawer();
+                  highlightSeat(assignedSeat);
+                });
+              }
+
+              section.appendChild(card);
+            });
+
+            fragment.appendChild(section);
+          });
+
+          guestsDrawerList.appendChild(fragment);
+        }
+
+        guestsTabBtn.addEventListener("click", toggleGuestsDrawer);
+        guestsDrawerClose.addEventListener("click", closeGuestsDrawer);
+        guestsDrawerBackdrop.addEventListener("click", closeGuestsDrawer);
+        drawerSearchInput.addEventListener("input", renderGuestsDrawer);
+
+        drawerFilterBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            drawerFilter = btn.dataset.filter || "ALL";
+            drawerFilterBtns.forEach((b) =>
+              b.classList.toggle("is-active", b === btn)
+            );
+            renderGuestsDrawer();
+          });
+        });
+
+        /* --------------------------------------------------------------------
+           CONTROL DE VENTANA MODAL CON SELECTOR BUSCABLE DE INVITADOS
+           -------------------------------------------------------------------- */
+        function showFormError(message) {
+          formError.textContent = toUpper(message);
+          formError.classList.add("is-visible");
+        }
+
+        function clearFormError() {
+          formError.textContent = "";
+          formError.classList.remove("is-visible");
+        }
+
+        function updateAutofillPreview(guest) {
+          if (!guest) {
+            selectedGuestId = null;
+            selectedNombreInput.value = "";
+            selectedCargoInput.value = "";
+            reassignNotice.textContent = "";
+            reassignNotice.classList.remove("is-visible");
+            return;
+          }
+
+          selectedGuestId = guest.ID;
+          selectedNombreInput.value = guest.NOMBRE;
+          selectedCargoInput.value = guest.CARGO;
+
+          const guestSeatMap = getGuestSeatMap();
+          const existingSeat = guestSeatMap.get(guest.ID);
+          if (existingSeat && existingSeat !== activeSeatId) {
+            reassignNotice.textContent = `AVISO: ESTE INVITADO YA ESTÁ EN ${existingSeat}. AL GUARDAR SE REASIGNARÁ A ${activeSeatId}.`;
+            reassignNotice.classList.add("is-visible");
+          } else {
+            reassignNotice.textContent = "";
+            reassignNotice.classList.remove("is-visible");
+          }
+          clearFormError();
+        }
+
+        function renderModalGuestDropdown() {
+          const query = normalizeSearch(guestSearchInput.value);
+          guestSearchClear.classList.toggle("is-hidden", !guestSearchInput.value);
+
+          const guestSeatMap = getGuestSeatMap();
+          const matches = INVITADOS.filter((guest) => {
+            if (!query) return true;
+            const assignedSeat = guestSeatMap.get(guest.ID) || "";
+            const haystack = normalizeSearch(
+              `${guest.NOMBRE} ${guest.CARGO} ${guest.CATEGORIA} ${assignedSeat}`
+            );
+            return haystack.includes(query);
+          });
+
+          guestDropdownList.innerHTML = "";
+
+          if (matches.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "guest-picker__empty";
+            empty.textContent = "NO EXISTEN INVITADOS QUE COINCIDAN CON LA BÚSQUEDA.";
+            guestDropdownList.appendChild(empty);
+            return;
+          }
+
+          const groups = new Map();
+          matches.forEach((guest) => {
+            if (!groups.has(guest.CATEGORIA)) {
+              groups.set(guest.CATEGORIA, []);
+            }
+            groups.get(guest.CATEGORIA).push(guest);
+          });
+
+          const fragment = document.createDocumentFragment();
+          groups.forEach((items, categoria) => {
+            const header = document.createElement("div");
+            header.className = "guest-picker__group-title";
+            header.textContent = categoria;
+            fragment.appendChild(header);
+
+            items.forEach((guest) => {
+              const option = document.createElement("button");
+              option.type = "button";
+              option.role = "option";
+              option.className = "guest-picker__option";
+              const isSelected = guest.ID === selectedGuestId;
+              option.classList.toggle("is-selected", isSelected);
+              option.setAttribute("aria-selected", isSelected ? "true" : "false");
+
+              const top = document.createElement("div");
+              top.className = "guest-picker__option-top";
+
+              const nameEl = document.createElement("span");
+              nameEl.className = "guest-picker__option-name";
+              nameEl.textContent = guest.NOMBRE;
+              top.appendChild(nameEl);
+
+              const assignedSeat = guestSeatMap.get(guest.ID);
+              if (assignedSeat) {
+                const tag = document.createElement("span");
+                tag.className = "guest-picker__seat-tag";
+                tag.textContent =
+                  assignedSeat === activeSeatId ? "ACTUAL" : assignedSeat;
+                top.appendChild(tag);
+              }
+
+              const cargoEl = document.createElement("span");
+              cargoEl.className = "guest-picker__option-cargo";
+              cargoEl.textContent = guest.CARGO;
+
+              option.appendChild(top);
+              option.appendChild(cargoEl);
+
+              option.addEventListener("click", () => {
+                updateAutofillPreview(guest);
+                renderModalGuestDropdown();
+              });
+
+              fragment.appendChild(option);
+            });
+          });
+
+          guestDropdownList.appendChild(fragment);
+        }
+
+        function openModal(seatId, triggerBtn) {
+          const entry = seatRegistry.get(seatId);
+          if (!entry) return;
+
+          hideTooltip();
+          activeSeatId = seatId;
+          lastTriggerButton = triggerBtn;
+
+          const current = assignments[seatId];
+          modalTitle.textContent = entry.meta.displayTitle;
+          guestSearchInput.value = "";
+
+          if (current) {
+            modalSubtitle.textContent = `CÓDIGO ${seatId} · ESTADO: OCUPADO`;
+            btnRelease.classList.remove("is-hidden");
+
+            const matchedGuest =
+              (current.guestId && GUEST_MAP.get(current.guestId)) ||
+              INVITADOS.find((g) => g.NOMBRE === toUpper(current.NOMBRE)) ||
+              null;
+
+            if (matchedGuest) {
+              updateAutofillPreview(matchedGuest);
+            } else {
+              selectedGuestId = null;
+              selectedNombreInput.value = toUpper(current.NOMBRE);
+              selectedCargoInput.value = toUpper(current.CARGO);
+              reassignNotice.textContent = "";
+              reassignNotice.classList.remove("is-visible");
+            }
+          } else {
+            modalSubtitle.textContent = `CÓDIGO ${seatId} · ESTADO: LIBRE`;
+            btnRelease.classList.add("is-hidden");
+            updateAutofillPreview(null);
+          }
+
+          clearFormError();
+          renderModalGuestDropdown();
+          modalBackdrop.classList.add("is-open");
+          modalBackdrop.setAttribute("aria-hidden", "false");
+
+          window.requestAnimationFrame(() => {
+            guestSearchInput.focus();
+          });
+        }
+
+        function closeModal() {
+          modalBackdrop.classList.remove("is-open");
+          modalBackdrop.setAttribute("aria-hidden", "true");
+          clearFormError();
+          activeSeatId = null;
+          selectedGuestId = null;
+
+          if (lastTriggerButton) {
+            lastTriggerButton.focus();
+            lastTriggerButton = null;
+          }
+        }
+
+        guestSearchInput.addEventListener("input", renderModalGuestDropdown);
+
+        guestSearchClear.addEventListener("click", () => {
+          guestSearchInput.value = "";
+          renderModalGuestDropdown();
+          guestSearchInput.focus();
+        });
+
+        // GUARDAR ASIGNACIÓN DESDE LA LISTA DE INVITADOS
+        seatForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (!activeSeatId) return;
+
+          const guest = selectedGuestId ? GUEST_MAP.get(selectedGuestId) : null;
+
+          if (!guest) {
+            showFormError("SELECCIONE UN INVITADO DE LA LISTA ANTES DE GUARDAR.");
+            guestSearchInput.focus();
+            return;
+          }
+
+          // SI EL INVITADO YA TENÍA OTRA SILLA, LIBERARLA AUTOMÁTICAMENTE PARA EVITAR DUPLICADOS
+          const guestSeatMap = getGuestSeatMap();
+          const previousSeatId = guestSeatMap.get(guest.ID);
+          if (previousSeatId && previousSeatId !== activeSeatId) {
+            delete assignments[previousSeatId];
+            syncSeatAppearance(previousSeatId);
+          }
+
+          assignments[activeSeatId] = {
+            guestId: guest.ID,
+            NOMBRE: guest.NOMBRE,
+            CARGO: guest.CARGO,
+            CATEGORIA: guest.CATEGORIA,
+          };
+
+          persistAssignments();
+          syncSeatAppearance(activeSeatId);
+          updateOccupancyCounter();
+          renderGuestsDrawer();
+          closeModal();
+        });
+
+        // LIBERAR UN ASIENTO OCUPADO
+        btnRelease.addEventListener("click", () => {
+          if (!activeSeatId) return;
+
+          delete assignments[activeSeatId];
+          persistAssignments();
+          syncSeatAppearance(activeSeatId);
+          updateOccupancyCounter();
+          renderGuestsDrawer();
+          closeModal();
+        });
+
+        // CANCELAR Y CERRAR MODAL
+        btnCancel.addEventListener("click", closeModal);
+
+        modalBackdrop.addEventListener("click", (event) => {
+          if (event.target === modalBackdrop) {
+            closeModal();
+          }
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            if (modalBackdrop.classList.contains("is-open")) {
+              closeModal();
+            } else if (guestsDrawer.classList.contains("is-open")) {
+              closeGuestsDrawer();
+            }
+          }
+        });
+
+        // OCULTAR TOOLTIP SI LA VENTANA CAMBIA DE TAMAÑO O HACE SCROLL
+        window.addEventListener("resize", hideTooltip);
+        window.addEventListener("scroll", hideTooltip, true);
+
+        // INICIALIZACIÓN DEL AUDITORIO
+        renderAuditorium();
+      })();
+    </script>
+  </body>
+</html>

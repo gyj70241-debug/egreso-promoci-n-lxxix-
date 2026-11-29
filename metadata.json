@@ -1,0 +1,6 @@
+{
+  "name": "Asignación de Asientos — Auditorio",
+  "description": "Aplicación web interactiva para la gestión y asignación de asientos en auditorio institucional (Mesa Principal y bloque de butacas).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
