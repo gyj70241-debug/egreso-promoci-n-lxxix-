@@ -24,85 +24,7 @@
       rel="stylesheet"
     />
 
-    <!-- ======================================================================
-         INTEGRACIÓN DE FIREBASE (SDK MODULAR V10 VÍA CDN - FIRESTORE + AUTH)
-         REEMPLACE LOS VALORES MARCADORES EN "firebaseConfig" CON LAS
-         CREDENCIALES DE SU PROYECTO DESDE LA CONSOLA DE FIREBASE:
-         CONSOLA DE FIREBASE > CONFIGURACIÓN DEL PROYECTO > SUS APPS (WEB)
-         ====================================================================== -->
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-      import {
-        getAuth,
-        signInAnonymously,
-      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-      import {
-        getFirestore,
-        collection,
-        doc,
-        getDoc,
-        getDocs,
-        setDoc,
-        deleteDoc,
-        onSnapshot,
-        writeBatch,
-      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-      /* ----------------------------------------------------------------------
-         >>> CONFIGURACIÓN DE FIREBASE (PEGUE AQUÍ SUS CREDENCIALES) <<<
-         ---------------------------------------------------------------------- */
-      const firebaseConfig = {
-        apiKey: "YOUR_API_KEY",
-        authDomain: "YOUR_AUTH_DOMAIN",
-        projectId: "YOUR_PROJECT_ID",
-        storageBucket: "YOUR_STORAGE_BUCKET",
-        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-        appId: "YOUR_APP_ID",
-      };
-
-      const isPlaceholderValue = (val) =>
-        !val || typeof val !== "string" || val.trim().toUpperCase().startsWith("YOUR_");
-
-      const isFirebaseConfigured =
-        !isPlaceholderValue(firebaseConfig.apiKey) &&
-        !isPlaceholderValue(firebaseConfig.projectId);
-
-      let firebaseApp = null;
-      let firestoreDb = null;
-      let firebaseAuth = null;
-
-      if (isFirebaseConfigured) {
-        try {
-          firebaseApp = initializeApp(firebaseConfig);
-          firestoreDb = getFirestore(firebaseApp);
-          firebaseAuth = getAuth(firebaseApp);
-        } catch (error) {
-          console.error("ERROR AL INICIALIZAR FIREBASE:", error);
-        }
-      } else {
-        console.warn(
-          "FIREBASE PENDIENTE DE CONFIGURACIÓN: REEMPLACE YOUR_API_KEY Y YOUR_PROJECT_ID EN EL BLOQUE firebaseConfig DEL <HEAD>."
-        );
-      }
-
-      window.__ECEME_FIREBASE__ = {
-        isConfigured: Boolean(isFirebaseConfigured && firestoreDb),
-        app: firebaseApp,
-        db: firestoreDb,
-        auth: firebaseAuth,
-        api: {
-          signInAnonymously,
-          collection,
-          doc,
-          getDoc,
-          getDocs,
-          setDoc,
-          deleteDoc,
-          onSnapshot,
-          writeBatch,
-        },
-      };
-    </script>
+    <!-- Firebase Firestore se inicializa desde /src/firebase.ts para sincronización en tiempo real -->
 
     <style>
       /* ======================================================================
@@ -3962,21 +3884,15 @@
     </div>
 
     <script type="module">
+      import { ecemeFirebase as fb } from "/src/firebase.ts";
+
       /* ======================================================================
          LÓGICA DE ASIGNACIÓN DE ASIENTOS — PARANINFO "LIBERTAD"
-         SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE FIRESTORE (SDK V10 CDN).
+         SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE FIRESTORE.
          TODOS LOS DATOS Y TEXTOS SE MANEJAN ESTRICTAMENTE EN MAYÚSCULAS.
          ====================================================================== */
       (function () {
         "use strict";
-
-        // REFERENCIA AL PUENTE DE FIREBASE INICIALIZADO EN <HEAD>
-        const fb = window.__ECEME_FIREBASE__ || {
-          isConfigured: false,
-          db: null,
-          auth: null,
-          api: null,
-        };
 
         // COLECCIONES DE CLOUD FIRESTORE
         const COL_ASIENTOS = "asientos";
@@ -4878,66 +4794,80 @@
           return null;
         }
 
-        // AUTENTICACIÓN ANÓNIMA SILENCIOSA OPCIONAL (SIN GOOGLE SIGN-IN)
-        // SI EL USUARIO CONFIGURÓ REGLAS ABIERTAS/MODO PRUEBA O ANONYMOUS AUTH, AMBOS FUNCIONAN
-        async function ensureFirebaseAnonymousSession() {
-          if (!fb.isConfigured || !fb.auth || !fb.api) return;
-          if (fb.auth.currentUser) return;
-          try {
-            await fb.api.signInAnonymously(fb.auth);
-          } catch (error) {
-            // CONTINÚA CON CONEXIÓN DIRECTA A FIRESTORE SI ANONYMOUS AUTH NO ESTÁ HABILITADO
-            console.info(
-              "CONEXIÓN DIRECTA A FIRESTORE ACTIVA (SIN AUTH ANÓNIMA):",
-              error && error.code ? error.code : error
-            );
+        function sanitizeDocId(value, maxLen) {
+          return toUpper(value)
+            .replace(/[^A-Z0-9_\-]/g, "_")
+            .replace(/_+/g, "_")
+            .replace(/^_|_$/g, "")
+            .slice(0, maxLen || 64);
+        }
+
+        function clampUpper(value, maxLen) {
+          return toUpper(value).slice(0, maxLen);
+        }
+
+        function reportFirestoreError(error, operationType, path) {
+          if (fb && typeof fb.handleFirestoreError === "function") {
+            fb.handleFirestoreError(error, operationType, path);
+          } else {
+            console.error("FIRESTORE ERROR:", operationType, path, error);
           }
         }
 
         async function saveSeatAssignmentInCloud(seatId, record, previousSeatId) {
           if (!fb.isConfigured || !fb.db || !fb.api) return;
+          const cleanSeatId = toUpper(seatId);
+          const cleanPrevId = previousSeatId ? toUpper(previousSeatId) : null;
+          const payload = {
+            guestId: record.guestId ? sanitizeDocId(record.guestId, 64) : null,
+            NOMBRE: clampUpper(record.NOMBRE, 200),
+            CARGO: clampUpper(record.CARGO, 250),
+            CATEGORIA: clampUpper(record.CATEGORIA || "", 200),
+            ACTUALIZADO_EN: Date.now(),
+          };
           try {
-            const payload = {
-              guestId: record.guestId ? toUpper(record.guestId) : null,
-              NOMBRE: toUpper(record.NOMBRE),
-              CARGO: toUpper(record.CARGO),
-              CATEGORIA: toUpper(record.CATEGORIA || ""),
-              ACTUALIZADO_EN: Date.now(),
-            };
-
-            if (previousSeatId && previousSeatId !== seatId) {
+            if (cleanPrevId && cleanPrevId !== cleanSeatId) {
               const batch = fb.api.writeBatch(fb.db);
-              batch.delete(fb.api.doc(fb.db, COL_ASIENTOS, toUpper(previousSeatId)));
-              batch.set(fb.api.doc(fb.db, COL_ASIENTOS, toUpper(seatId)), payload);
+              batch.delete(fb.api.doc(fb.db, COL_ASIENTOS, cleanPrevId));
+              batch.set(fb.api.doc(fb.db, COL_ASIENTOS, cleanSeatId), payload);
               await batch.commit();
             } else {
               await fb.api.setDoc(
-                fb.api.doc(fb.db, COL_ASIENTOS, toUpper(seatId)),
+                fb.api.doc(fb.db, COL_ASIENTOS, cleanSeatId),
                 payload
               );
             }
           } catch (error) {
-            console.error("ERROR AL GUARDAR ASIENTO EN FIREBASE:", error);
+            reportFirestoreError(
+              error,
+              fb.OperationType ? fb.OperationType.WRITE : "write",
+              `${COL_ASIENTOS}/${cleanSeatId}`
+            );
           }
         }
 
         async function releaseSeatInCloud(seatId) {
           if (!fb.isConfigured || !fb.db || !fb.api) return;
+          const cleanSeatId = toUpper(seatId);
           try {
-            await fb.api.deleteDoc(
-              fb.api.doc(fb.db, COL_ASIENTOS, toUpper(seatId))
-            );
+            await fb.api.deleteDoc(fb.api.doc(fb.db, COL_ASIENTOS, cleanSeatId));
           } catch (error) {
-            console.error("ERROR AL LIBERAR ASIENTO EN FIREBASE:", error);
+            reportFirestoreError(
+              error,
+              fb.OperationType ? fb.OperationType.DELETE : "delete",
+              `${COL_ASIENTOS}/${cleanSeatId}`
+            );
           }
         }
 
         async function resetAllSeatsInCloud() {
           if (!fb.isConfigured || !fb.db || !fb.api) return;
           try {
-            const snapshot = await fb.api.getDocs(
-              fb.api.collection(fb.db, COL_ASIENTOS)
+            const seatsQuery = fb.api.query(
+              fb.api.collection(fb.db, COL_ASIENTOS),
+              fb.api.limit(500)
             );
+            const snapshot = await fb.api.getDocs(seatsQuery);
             const docs = snapshot.docs;
             const CHUNK_SIZE = 450;
             for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
@@ -4948,63 +4878,85 @@
               await batch.commit();
             }
           } catch (error) {
-            console.error("ERROR AL RESETEAR AUDITORIO EN FIREBASE:", error);
+            reportFirestoreError(
+              error,
+              fb.OperationType ? fb.OperationType.DELETE : "delete",
+              COL_ASIENTOS
+            );
           }
         }
 
         async function saveGuestInCloud(guest) {
           if (!fb.isConfigured || !fb.db || !fb.api) return;
+          const cleanGuestId = sanitizeDocId(guest.ID, 64);
           try {
-            await fb.api.setDoc(
-              fb.api.doc(fb.db, COL_INVITADOS, toUpper(guest.ID)),
-              {
-                ID: toUpper(guest.ID),
-                CATEGORIA: toUpper(guest.CATEGORIA || "INVITADOS ESPECIALES"),
-                NOMBRE: toUpper(guest.NOMBRE),
-                CARGO: toUpper(guest.CARGO),
-                ORDEN: typeof guest.ORDEN === "number" ? guest.ORDEN : 0,
-              }
-            );
+            await fb.api.setDoc(fb.api.doc(fb.db, COL_INVITADOS, cleanGuestId), {
+              ID: cleanGuestId,
+              CATEGORIA: clampUpper(guest.CATEGORIA || "INVITADOS ESPECIALES", 200),
+              NOMBRE: clampUpper(guest.NOMBRE, 200),
+              CARGO: clampUpper(guest.CARGO, 250),
+              ORDEN: typeof guest.ORDEN === "number" ? guest.ORDEN : 0,
+            });
           } catch (error) {
-            console.error("ERROR AL GUARDAR INVITADO EN FIREBASE:", error);
+            reportFirestoreError(
+              error,
+              fb.OperationType ? fb.OperationType.WRITE : "write",
+              `${COL_INVITADOS}/${cleanGuestId}`
+            );
           }
         }
 
         async function deleteGuestInCloud(guestId, seatToFree) {
           if (!fb.isConfigured || !fb.db || !fb.api) return;
+          const cleanGuestId = sanitizeDocId(guestId, 64);
           try {
             const batch = fb.api.writeBatch(fb.db);
-            batch.delete(fb.api.doc(fb.db, COL_INVITADOS, toUpper(guestId)));
+            batch.delete(fb.api.doc(fb.db, COL_INVITADOS, cleanGuestId));
             if (seatToFree) {
               batch.delete(fb.api.doc(fb.db, COL_ASIENTOS, toUpper(seatToFree)));
             }
             await batch.commit();
           } catch (error) {
-            console.error("ERROR AL ELIMINAR INVITADO EN FIREBASE:", error);
+            reportFirestoreError(
+              error,
+              fb.OperationType ? fb.OperationType.DELETE : "delete",
+              `${COL_INVITADOS}/${cleanGuestId}`
+            );
           }
         }
 
         async function saveUserInCloud(user) {
           if (!fb.isConfigured || !fb.db || !fb.api) return;
+          const username = sanitizeDocId(user.USUARIO, 64);
+          if (!username) return;
           try {
-            const username = toUpper(user.USUARIO);
             await fb.api.setDoc(fb.api.doc(fb.db, COL_USUARIOS, username), {
               USUARIO: username,
-              CONTRASENA: toUpper(user.CONTRASENA),
+              CONTRASENA: clampUpper(user.CONTRASENA, 128),
               PROTEGIDO: username === "ADMIN",
             });
           } catch (error) {
-            console.error("ERROR AL GUARDAR USUARIO EN FIREBASE:", error);
+            reportFirestoreError(
+              error,
+              fb.OperationType ? fb.OperationType.WRITE : "write",
+              `${COL_USUARIOS}/${username}`
+            );
           }
         }
 
         async function deleteUserInCloud(username) {
-          const cleanUser = toUpper(username);
-          if (!fb.isConfigured || !fb.db || !fb.api || cleanUser === "ADMIN") return;
+          const cleanUser = sanitizeDocId(username, 64);
+          if (!fb.isConfigured || !fb.db || !fb.api || !cleanUser || cleanUser === "ADMIN") {
+            return;
+          }
           try {
             await fb.api.deleteDoc(fb.api.doc(fb.db, COL_USUARIOS, cleanUser));
           } catch (error) {
-            console.error("ERROR AL ELIMINAR USUARIO EN FIREBASE:", error);
+            reportFirestoreError(
+              error,
+              fb.OperationType ? fb.OperationType.DELETE : "delete",
+              `${COL_USUARIOS}/${cleanUser}`
+            );
           }
         }
 
@@ -5873,9 +5825,6 @@
             loginScreen.setAttribute("aria-hidden", "true");
             document.body.classList.add("is-authenticated");
             loginForm.reset();
-
-            // INICIO DE SESIÓN ANÓNIMO INVISIBLE EN SEGUNDO PLANO (SIN GOOGLE)
-            await ensureFirebaseAnonymousSession();
           } else {
             showLoginError();
             loginPassInput.value = "";
@@ -6283,13 +6232,13 @@
         // AÑADIR USUARIO (ESCRITURA EN FIREBASE)
         adminAddUserForm.addEventListener("submit", (event) => {
           event.preventDefault();
-          const username = toUpper(adminNewUsername.value);
-          const password = toUpper(adminNewPassword.value);
+          const username = sanitizeDocId(adminNewUsername.value, 64);
+          const password = clampUpper(adminNewPassword.value, 128);
 
           if (!username || !password) {
             setAdminFeedback(
               adminUserFeedback,
-              "INGRESE USUARIO Y CONTRASEÑA VÁLIDOS.",
+              "INGRESE USUARIO (LETRAS, NÚMEROS O GUIONES) Y CONTRASEÑA VÁLIDOS.",
               true
             );
             return;
@@ -6368,14 +6317,23 @@
             const seedSnap = await fb.api.getDoc(seedRef);
             if (!seedSnap.exists() || !seedSnap.data().INVITADOS_INICIALIZADOS) {
               const existingGuestsSnap = await fb.api.getDocs(
-                fb.api.collection(fb.db, COL_INVITADOS)
+                fb.api.query(
+                  fb.api.collection(fb.db, COL_INVITADOS),
+                  fb.api.limit(500)
+                )
               );
               const batch = fb.api.writeBatch(fb.db);
               if (existingGuestsSnap.empty) {
                 DEFAULT_INVITADOS.forEach((guest) => {
                   batch.set(
                     fb.api.doc(fb.db, COL_INVITADOS, guest.ID),
-                    { ...guest }
+                    {
+                      ID: sanitizeDocId(guest.ID, 64),
+                      CATEGORIA: clampUpper(guest.CATEGORIA, 200),
+                      NOMBRE: clampUpper(guest.NOMBRE, 200),
+                      CARGO: clampUpper(guest.CARGO, 250),
+                      ORDEN: guest.ORDEN,
+                    }
                   );
                 });
               }
@@ -6384,15 +6342,15 @@
                 {
                   INVITADOS_INICIALIZADOS: true,
                   INICIALIZADO_EN: Date.now(),
-                },
-                { merge: true }
+                }
               );
               await batch.commit();
             }
           } catch (error) {
-            console.error(
-              "NO FUE POSIBLE INICIALIZAR DATOS BASE EN FIREBASE:",
-              error
+            reportFirestoreError(
+              error,
+              fb.OperationType ? fb.OperationType.WRITE : "write",
+              `${COL_CONFIG}/${DOC_SEED_STATE}`
             );
           }
         }
@@ -6401,8 +6359,12 @@
           if (!fb.isConfigured || !fb.db || !fb.api) return;
 
           // 1. LISTENER EN TIEMPO REAL DE SILLAS (COLECCIÓN "asientos")
-          fb.api.onSnapshot(
+          const seatsQuery = fb.api.query(
             fb.api.collection(fb.db, COL_ASIENTOS),
+            fb.api.limit(500)
+          );
+          fb.api.onSnapshot(
+            seatsQuery,
             (snapshot) => {
               const nextAssignments = {};
               snapshot.forEach((docSnap) => {
@@ -6451,13 +6413,21 @@
               }
             },
             (error) => {
-              console.error("ERROR EN LISTENER DE ASIENTOS (FIREBASE):", error);
+              reportFirestoreError(
+                error,
+                fb.OperationType ? fb.OperationType.LIST : "list",
+                COL_ASIENTOS
+              );
             }
           );
 
           // 2. LISTENER EN TIEMPO REAL DE INVITADOS (COLECCIÓN "invitados")
-          fb.api.onSnapshot(
+          const guestsQuery = fb.api.query(
             fb.api.collection(fb.db, COL_INVITADOS),
+            fb.api.limit(500)
+          );
+          fb.api.onSnapshot(
+            guestsQuery,
             (snapshot) => {
               const cloudGuests = [];
               snapshot.forEach((docSnap) => {
@@ -6485,13 +6455,21 @@
               syncAllGuestViews();
             },
             (error) => {
-              console.error("ERROR EN LISTENER DE INVITADOS (FIREBASE):", error);
+              reportFirestoreError(
+                error,
+                fb.OperationType ? fb.OperationType.LIST : "list",
+                COL_INVITADOS
+              );
             }
           );
 
           // 3. LISTENER EN TIEMPO REAL DE USUARIOS (COLECCIÓN "usuarios")
-          fb.api.onSnapshot(
+          const usersQuery = fb.api.query(
             fb.api.collection(fb.db, COL_USUARIOS),
+            fb.api.limit(100)
+          );
+          fb.api.onSnapshot(
+            usersQuery,
             (snapshot) => {
               const cloudUsers = [];
               snapshot.forEach((docSnap) => {
@@ -6520,14 +6498,17 @@
               }
             },
             (error) => {
-              console.error("ERROR EN LISTENER DE USUARIOS (FIREBASE):", error);
+              reportFirestoreError(
+                error,
+                fb.OperationType ? fb.OperationType.LIST : "list",
+                COL_USUARIOS
+              );
             }
           );
         }
 
         async function initializeCloudSync() {
           if (!fb.isConfigured) return;
-          await ensureFirebaseAnonymousSession();
           await seedInitialFirestoreDataIfNeeded();
           attachFirebaseRealtimeListeners();
         }

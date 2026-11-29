@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "SeatAssignment": {
+      "title": "SeatAssignment",
+      "description": "Asignación en tiempo real de un invitado a un asiento específico del Paraninfo Libertad (Mesa Principal o Bloque de Butacas).",
+      "type": "object",
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "description": "Identificador único del invitado asignado (opcional o vacío para asignaciones heredadas).",
+          "maxLength": 64
+        },
+        "NOMBRE": {
+          "type": "string",
+          "description": "Grado y nombre completo del invitado en mayúsculas.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "CARGO": {
+          "type": "string",
+          "description": "Cargo o función institucional del invitado en mayúsculas.",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "CATEGORIA": {
+          "type": "string",
+          "description": "Categoría protocolar del invitado en mayúsculas.",
+          "maxLength": 200
+        },
+        "ACTUALIZADO_EN": {
+          "type": "number",
+          "description": "Marca temporal en milisegundos de la última actualización."
+        }
+      },
+      "required": ["NOMBRE", "CARGO", "CATEGORIA", "ACTUALIZADO_EN"]
+    },
+    "Guest": {
+      "title": "Guest",
+      "description": "Registro de invitado oficial disponible para asignación en el auditorio.",
+      "type": "object",
+      "properties": {
+        "ID": {
+          "type": "string",
+          "description": "Identificador único del invitado (por ejemplo INV-001).",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "CATEGORIA": {
+          "type": "string",
+          "description": "Categoría protocolar del invitado.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "NOMBRE": {
+          "type": "string",
+          "description": "Grado y nombre completo del invitado en mayúsculas.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "CARGO": {
+          "type": "string",
+          "description": "Cargo o función del invitado en mayúsculas.",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "ORDEN": {
+          "type": "number",
+          "description": "Índice numérico de precedencia protocolar."
+        }
+      },
+      "required": ["ID", "CATEGORIA", "NOMBRE", "CARGO", "ORDEN"]
+    },
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Operador autorizado para acceder a la aplicación de asignación de asientos mediante login institucional.",
+      "type": "object",
+      "properties": {
+        "USUARIO": {
+          "type": "string",
+          "description": "Nombre de usuario en mayúsculas.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "CONTRASENA": {
+          "type": "string",
+          "description": "Clave de acceso del operador en mayúsculas.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "PROTEGIDO": {
+          "type": "boolean",
+          "description": "Indica si es la cuenta principal protegida ADMIN."
+        }
+      },
+      "required": ["USUARIO", "CONTRASENA", "PROTEGIDO"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Estado de inicialización de la lista base de invitados en Firestore.",
+      "type": "object",
+      "properties": {
+        "INVITADOS_INICIALIZADOS": {
+          "type": "boolean",
+          "description": "Indica si la carga inicial de los 123 invitados por defecto ya se ejecutó."
+        },
+        "INICIALIZADO_EN": {
+          "type": "number",
+          "description": "Marca temporal en milisegundos de la inicialización."
+        }
+      },
+      "required": ["INVITADOS_INICIALIZADOS", "INICIALIZADO_EN"]
+    }
+  },
+  "firestore": {
+    "/asientos/{seatId}": {
+      "schema": { "$ref": "#/entities/SeatAssignment" },
+      "description": "Asignaciones de asientos en tiempo real sincronizadas entre todos los dispositivos."
+    },
+    "/invitados/{guestId}": {
+      "schema": { "$ref": "#/entities/Guest" },
+      "description": "Catálogo maestro de invitados protocolares."
+    },
+    "/usuarios/{username}": {
+      "schema": { "$ref": "#/entities/AppUser" },
+      "description": "Operadores autorizados gestionados desde el Panel de Control."
+    },
+    "/configuracion/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Metadatos de inicialización de la base de datos."
+    }
+  }
+}
