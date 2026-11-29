@@ -128,57 +128,47 @@
         );
       }
 
-      /* Contenedor principal en formato amplio 16:9 con fondo claro contrastado sobre vitral institucional */
+      /* Contenedor principal en formato amplio 16:9 con imagen panorámica sutil y baja opacidad */
       .auditorium-frame {
         position: relative;
         isolation: isolate;
         width: min(100%, 1408px);
         aspect-ratio: 16 / 9;
         min-height: 640px;
-        background-color: #f6f2ea;
+        background-color: #e6e0d5;
         border: 1px solid rgba(176, 146, 88, 0.52);
         border-radius: 10px;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         box-shadow:
-          0 22px 54px rgba(34, 24, 16, 0.18),
-          0 2px 8px rgba(34, 24, 16, 0.08);
+          0 22px 54px rgba(34, 24, 16, 0.22),
+          0 2px 8px rgba(34, 24, 16, 0.1);
       }
 
-      /* Imagen de fondo institucional (vitral y estatua) en tono claro contrastado */
+      /* Imagen panorámica de fondo institucional bajo velo blanco al 60% de opacidad */
       .auditorium-frame::before {
         content: "";
         position: absolute;
         inset: 0;
         z-index: 0;
         pointer-events: none;
-        background-image: url("/assets/aistudio/image_54098980.png");
+        background-image: url("/assets/aistudio/image_9fe1edb7.png");
         background-size: cover;
-        background-position: center 36%;
+        background-position: center center;
         background-repeat: no-repeat;
-        filter: brightness(1.12) contrast(1.08) saturate(0.76);
+        opacity: 1;
+        filter: contrast(1.04) saturate(0.95);
       }
 
-      /* Velo claro luminoso para contrastar con precisión sillas burdeos y verde oliva */
+      /* Velo blanco exactamente al 60% de opacidad sobre la imagen de fondo */
       .auditorium-frame::after {
         content: "";
         position: absolute;
         inset: 0;
         z-index: 0;
         pointer-events: none;
-        background:
-          linear-gradient(
-            180deg,
-            rgba(252, 249, 243, 0.76) 0%,
-            rgba(248, 244, 236, 0.68) 48%,
-            rgba(244, 238, 228, 0.78) 100%
-          ),
-          radial-gradient(
-            ellipse 86% 78% at 50% 48%,
-            rgba(255, 253, 248, 0.22) 0%,
-            rgba(232, 222, 206, 0.52) 100%
-          );
+        background: rgba(255, 255, 255, 0.6);
       }
 
       /* ======================================================================
@@ -441,17 +431,10 @@
         min-height: 0;
       }
 
-      /* --- ESCENARIO Y MESA PRINCIPAL (SUPERIOR — FONDO CLARO CONTRASTADO TRANSLÚCIDO) --- */
+      /* --- ESCENARIO Y MESA PRINCIPAL (SUPERIOR — TRANSPARENTE SOBRE VELO AL 60%) --- */
       .stage-zone {
         position: relative;
-        background: linear-gradient(
-          180deg,
-          rgba(255, 252, 246, 0.58) 0%,
-          rgba(250, 245, 236, 0.46) 55%,
-          rgba(242, 235, 222, 0.62) 100%
-        );
-        backdrop-filter: blur(1.5px);
-        -webkit-backdrop-filter: blur(1.5px);
+        background: rgba(255, 255, 255, 0.04);
         border: 1px solid rgba(164, 132, 74, 0.46);
         border-bottom: 5px solid #6b4425;
         border-radius: 8px;
@@ -535,21 +518,21 @@
       }
 
       body.is-stage-only .auditorium-body {
-        padding: 16px 28px 18px;
+        padding: 12px 16px 14px;
         justify-content: stretch;
       }
 
       body.is-stage-only .stage-zone {
         flex: 1;
         justify-content: space-between;
-        padding: 0 32px 24px;
-        gap: 16px;
+        padding: 0 14px 16px;
+        gap: 12px;
       }
 
       body.is-stage-only .stage-header {
-        width: calc(100% + 64px);
-        margin: 0 -32px;
-        padding: 9px 24px;
+        width: calc(100% + 28px);
+        margin: 0 -14px;
+        padding: 9px 20px;
       }
 
       body.is-stage-only .stage-header__back-btn {
@@ -610,43 +593,75 @@
 
       body.is-stage-only .stage-roster {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-        gap: 8px;
+        grid-template-columns: repeat(11, minmax(0, 1fr));
+        gap: 6px;
         width: 100%;
+        align-items: stretch;
         padding-top: 12px;
-        border-top: 1px solid rgba(164, 132, 74, 0.36);
+        border-top: 1px solid rgba(182, 144, 68, 0.5);
+      }
+
+      @media (max-width: 1120px) {
+        body.is-stage-only .stage-roster {
+          grid-template-columns: repeat(11, minmax(104px, 1fr));
+          overflow-x: auto;
+          padding-bottom: 4px;
+        }
       }
 
       .stage-roster-card {
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
-        gap: 3px;
-        padding: 8px 10px;
-        border-radius: 6px;
-        border: 1px solid rgba(164, 132, 74, 0.45);
-        background: rgba(255, 252, 245, 0.84);
+        align-items: stretch;
+        padding: 0;
+        min-height: 118px;
+        border-radius: 7px;
+        border: 1px solid rgba(168, 134, 72, 0.58);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 253, 249, 0.94) 0%,
+          rgba(246, 240, 229, 0.91) 100%
+        );
         color: #2b181d;
-        text-align: left;
+        text-align: center;
         cursor: pointer;
-        box-shadow: 0 2px 6px rgba(34, 20, 14, 0.08);
-        transition: transform 110ms ease, border-color 110ms ease, background 120ms ease;
+        overflow: hidden;
+        box-shadow:
+          0 4px 12px rgba(26, 15, 10, 0.14),
+          inset 0 1px 0 rgba(255, 255, 255, 0.72);
+        transition:
+          transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 130ms ease,
+          box-shadow 130ms ease;
       }
 
       .stage-roster-card:hover {
-        transform: translateY(-1px);
-        border-color: #9e7521;
-        background: rgba(255, 250, 236, 0.96);
+        transform: translateY(-2px);
+        border-color: #c8962a;
+        box-shadow:
+          0 8px 18px rgba(26, 15, 10, 0.22),
+          0 0 0 1px rgba(212, 175, 55, 0.45);
+      }
+
+      .stage-roster-card--center {
+        border-color: rgba(212, 175, 55, 0.9);
+        box-shadow:
+          0 5px 16px rgba(59, 15, 25, 0.22),
+          0 0 0 1px rgba(232, 196, 94, 0.45);
       }
 
       .stage-roster-card.is-occupied {
-        background: linear-gradient(135deg, #e2f0c8 0%, #d2e6ae 100%);
-        border-color: #6b8f35;
-        color: #132007;
+        background: linear-gradient(
+          180deg,
+          rgba(235, 246, 212, 0.97) 0%,
+          rgba(210, 231, 171, 0.97) 100%
+        );
+        border-color: #5c8328;
+        color: #102006;
       }
 
       .stage-roster-card.is-occupied:hover {
-        border-color: #4f6f22;
+        border-color: #3d5d14;
       }
 
       .stage-roster-card__top {
@@ -654,62 +669,139 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
+        gap: 4px;
+        padding: 5px 7px;
+        background: linear-gradient(180deg, #521725 0%, #320b13 100%);
+        border-bottom: 1.5px solid rgba(220, 182, 82, 0.65);
+        flex-shrink: 0;
+      }
+
+      .stage-roster-card--center .stage-roster-card__top {
+        background: linear-gradient(180deg, #681c2e 0%, #3d0d18 100%);
+        border-bottom-color: #f2cf6c;
+      }
+
+      .stage-roster-card.is-occupied .stage-roster-card__top {
+        background: linear-gradient(180deg, #315916 0%, #1d390b 100%);
+        border-bottom-color: #a6d464;
       }
 
       .stage-roster-card__code {
         font-family: var(--font-mono);
-        font-size: 0.7rem;
+        font-size: 0.78rem;
         font-weight: 800;
-        color: #4b1522;
-        letter-spacing: 0.04em;
+        color: #fae194;
+        letter-spacing: 0.05em;
+        line-height: 1;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
       }
 
       .stage-roster-card.is-occupied .stage-roster-card__code {
-        color: #1b310a;
+        color: #f6ffdf;
       }
 
       .stage-roster-card__badge {
-        padding: 1px 6px;
+        padding: 2px 5px;
         border-radius: 3px;
         font-family: var(--font-mono);
-        font-size: 0.62rem;
+        font-size: 0.56rem;
         font-weight: 800;
         letter-spacing: 0.05em;
-        background: rgba(75, 21, 34, 0.12);
-        color: #5b1a29;
+        line-height: 1;
+        background: rgba(255, 244, 214, 0.14);
+        border: 1px solid rgba(240, 206, 114, 0.45);
+        color: #f7e4b2;
+        white-space: nowrap;
       }
 
       .stage-roster-card.is-occupied .stage-roster-card__badge {
-        background: #2f5414;
-        color: #f4ffe4;
+        background: #92c846;
+        border-color: #c8f08a;
+        color: #112405;
+      }
+
+      .stage-roster-card__body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4px;
+        padding: 7px 6px 8px;
+      }
+
+      .stage-roster-card:not(.is-occupied) .stage-roster-card__body {
+        justify-content: center;
+      }
+
+      .stage-roster-card__presidency {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 3px;
+        background: linear-gradient(90deg, rgba(212, 175, 55, 0.24), rgba(212, 175, 55, 0.14));
+        border: 1px solid rgba(182, 138, 36, 0.5);
+        font-family: var(--font-display);
+        font-size: 0.54rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #5b1a29;
+        line-height: 1.3;
+      }
+
+      .stage-roster-card.is-occupied .stage-roster-card__presidency {
+        background: rgba(45, 81, 19, 0.14);
+        border-color: rgba(45, 81, 19, 0.42);
+        color: #1c3609;
       }
 
       .stage-roster-card__name {
-        font-size: 0.72rem;
+        font-family: var(--font-display);
+        font-size: 0.66rem;
         font-weight: 800;
-        line-height: 1.25;
-        color: #1f0e13;
+        line-height: 1.2;
+        letter-spacing: 0.01em;
+        color: #3d121d;
+        word-break: break-word;
       }
 
       .stage-roster-card.is-occupied .stage-roster-card__name {
-        color: #132007;
+        color: #102006;
+      }
+
+      .stage-roster-card__rule {
+        width: 26px;
+        height: 1px;
+        background: rgba(45, 81, 19, 0.32);
+        flex-shrink: 0;
       }
 
       .stage-roster-card__cargo {
-        font-size: 0.64rem;
+        font-size: 0.56rem;
         font-weight: 600;
-        line-height: 1.25;
-        color: #5d4a4f;
+        line-height: 1.22;
+        color: #6b565b;
+        word-break: break-word;
       }
 
       .stage-roster-card.is-occupied .stage-roster-card__cargo {
-        color: #284112;
+        color: #243d0f;
+      }
+
+      .stage-roster-card__cta {
+        margin-top: 2px;
+        padding: 2px 7px;
+        border-radius: 3px;
+        border: 1px dashed rgba(140, 102, 34, 0.6);
+        font-family: var(--font-display);
+        font-size: 0.56rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        color: #5c1928;
       }
 
       body.is-selection-mode.is-stage-only .stage-roster-card:not(.is-occupied) {
         border-color: #d49d28;
-        box-shadow: 0 0 0 2px rgba(212, 157, 40, 0.3);
+        box-shadow: 0 0 0 2px rgba(212, 157, 40, 0.34);
       }
 
       /* Distribución del escenario: Atriles alineados exactamente sobre las gradas y Mesa Principal al centro */
@@ -924,20 +1016,13 @@
         );
       }
 
-      /* --- BLOQUE INFERIOR DE BUTACAS (FONDO CLARO CONTRASTADO TRANSLÚCIDO, 7 FILAS) --- */
+      /* --- BLOQUE INFERIOR DE BUTACAS (TRANSPARENTE SOBRE VELO AL 60%, 7 FILAS) --- */
       .seating-zone {
         flex: 1;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        background: linear-gradient(
-          180deg,
-          rgba(255, 252, 246, 0.56) 0%,
-          rgba(249, 244, 235, 0.48) 50%,
-          rgba(242, 235, 223, 0.64) 100%
-        );
-        backdrop-filter: blur(1.5px);
-        -webkit-backdrop-filter: blur(1.5px);
+        background: rgba(255, 255, 255, 0.04);
         border: 1px solid rgba(164, 132, 74, 0.46);
         border-radius: 8px;
         padding: 0 14px 12px;
@@ -1140,7 +1225,7 @@
           0 1px 3px rgba(0, 0, 0, 0.5);
       }
 
-      /* Puesto central de Presidencia (MP-06), más alto y con mayor relieve como en la foto */
+      /* Puesto central de Presidencia (MP-01), más alto y con mayor relieve */
       .seat-btn--center {
         width: clamp(42px, 3.5vw, 52px);
         height: clamp(44px, 3.8vw, 52px);
@@ -2207,9 +2292,9 @@
         max-width: 1380px;
         min-height: calc(100vh - clamp(48px, 7vw, 96px));
         display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        padding: clamp(10px, 1.4vw, 20px) clamp(14px, 2.2vw, 30px);
+        align-items: flex-end;
+        justify-content: center;
+        padding: clamp(10px, 1.4vw, 20px) clamp(14px, 2.2vw, 30px) clamp(8px, 1.6vh, 18px);
       }
 
       .login-divider {
@@ -2262,37 +2347,37 @@
         position: relative;
         z-index: 2;
         width: 100%;
-        max-width: 410px;
+        max-width: 318px;
         background: linear-gradient(
           135deg,
-          rgba(54, 12, 21, 0.96) 0%,
-          rgba(59, 14, 24, 0.96) 52%,
-          rgba(64, 16, 27, 0.96) 100%
+          rgba(54, 12, 21, 0.94) 0%,
+          rgba(59, 14, 24, 0.94) 52%,
+          rgba(64, 16, 27, 0.94) 100%
         );
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         border: 1.5px solid rgba(212, 175, 55, 0.84);
-        border-top: 3px solid #f0cc66;
-        border-radius: 9px;
+        border-top: 2.5px solid #f0cc66;
+        border-radius: 8px;
         box-shadow:
-          0 28px 66px rgba(0, 0, 0, 0.74),
-          0 10px 24px rgba(0, 0, 0, 0.5),
+          0 22px 52px rgba(0, 0, 0, 0.74),
+          0 8px 20px rgba(0, 0, 0, 0.5),
           inset 0 1px 0 rgba(255, 242, 198, 0.28);
         overflow: hidden;
       }
 
       .login-card__header {
-        padding: 22px 26px 16px;
+        padding: 13px 18px 10px;
         text-align: center;
         background: linear-gradient(135deg, #360c15 0%, #3b0e18 52%, #40101b 100%);
         border-bottom: 1.5px solid rgba(212, 175, 55, 0.58);
       }
 
       .login-card__emblem {
-        height: 58px;
+        height: 40px;
         width: auto;
         display: block;
-        margin: 0 auto 10px;
+        margin: 0 auto 6px;
         object-fit: contain;
         -webkit-mask-image: radial-gradient(
           ellipse 66% 80% at 50% 50%,
@@ -2310,8 +2395,9 @@
       .login-card__title {
         margin: 0;
         font-family: var(--font-display);
-        font-size: 1.34rem;
+        font-size: 1.04rem;
         font-weight: 800;
+        line-height: 1.15;
         letter-spacing: 0.08em;
         color: #f4d374;
         background: linear-gradient(
@@ -2332,11 +2418,11 @@
       }
 
       .login-card__subtitle {
-        margin: 6px 0 0;
+        margin: 4px 0 0;
         font-family: var(--font-mono);
-        font-size: 0.72rem;
+        font-size: 0.62rem;
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         color: #f4d478;
         text-shadow:
           0 -0.5px 0 rgba(255, 248, 214, 0.55),
@@ -2345,21 +2431,21 @@
       }
 
       .login-form {
-        padding: 22px 26px 26px;
+        padding: 14px 18px 16px;
         display: flex;
         flex-direction: column;
-        gap: 15px;
+        gap: 10px;
       }
 
       .login-field {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
       }
 
       .login-label {
         font-family: var(--font-display);
-        font-size: 0.78rem;
+        font-size: 0.68rem;
         font-weight: 700;
         letter-spacing: 0.1em;
         color: #f6d77c;
@@ -2371,14 +2457,14 @@
 
       .login-input {
         width: 100%;
-        height: 44px;
-        padding: 0 13px;
+        height: 35px;
+        padding: 0 11px;
         border-radius: 5px;
         border: 1px solid rgba(212, 175, 55, 0.52);
         background-color: #24070e;
         color: #f8dc84;
         font-family: var(--font-mono);
-        font-size: 0.92rem;
+        font-size: 0.8rem;
         font-weight: 700;
         letter-spacing: 0.07em;
         text-shadow:
@@ -2405,13 +2491,13 @@
 
       .login-error {
         display: none;
-        padding: 10px 12px;
+        padding: 7px 10px;
         border-radius: 5px;
         border: 1px solid #ef4444;
         background-color: rgba(153, 27, 27, 0.42);
         color: #ff9c9c;
         font-family: var(--font-display);
-        font-size: 0.8rem;
+        font-size: 0.72rem;
         font-weight: 700;
         letter-spacing: 0.06em;
         text-align: center;
@@ -2423,17 +2509,17 @@
       }
 
       .login-submit {
-        margin-top: 4px;
+        margin-top: 2px;
         width: 100%;
-        height: 44px;
+        height: 36px;
         border-radius: 5px;
         border: 1.5px solid #d4af37;
         background: linear-gradient(180deg, #561626 0%, #360c15 55%, #27070f 100%);
         color: #fae08c;
         font-family: var(--font-display);
-        font-size: 0.95rem;
+        font-size: 0.82rem;
         font-weight: 800;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.12em;
         text-shadow:
           0 -0.5px 0 rgba(255, 250, 224, 0.6),
           0 1px 0 #7b510b,
@@ -2470,12 +2556,12 @@
         }
 
         .login-layout {
-          min-height: auto;
+          min-height: calc(100vh - 48px);
           flex-direction: column;
-          justify-content: center;
+          justify-content: space-between;
           align-items: center;
-          gap: 16px;
-          padding: 16px 12px;
+          gap: 14px;
+          padding: 12px 12px 10px;
         }
 
         .login-divider {
@@ -2483,15 +2569,16 @@
         }
 
         .login-card {
-          max-width: 420px;
+          max-width: 318px;
+          margin-top: auto;
         }
 
         .login-emblem-showcase {
           position: static;
           order: -1;
           align-self: flex-end;
-          width: min(100%, 200px);
-          padding: 8px 10px;
+          width: min(100%, 185px);
+          padding: 7px 9px;
         }
       }
 
@@ -4679,8 +4766,10 @@
         rebuildGuestMap();
 
         // CONFIGURACIÓN ESTRUCTURAL EXACTA DEL AUDITORIO (224 LUGARES TOTALES)
-        const HEAD_TABLE_COUNT = 11; // MP-01 A MP-11 (MP-06 ES PRESIDENCIA CENTRAL)
-        const HEAD_TABLE_CENTER_INDEX = 6;
+        // ORDEN PROTOCOLAR DE MESA PRINCIPAL: 11, 09, 07, 05, 03, 01 (PRESIDENCIA), 02, 04, 06, 08, 10
+        const HEAD_TABLE_ORDER = [11, 9, 7, 5, 3, 1, 2, 4, 6, 8, 10];
+        const HEAD_TABLE_COUNT = HEAD_TABLE_ORDER.length;
+        const HEAD_TABLE_CENTER_NUMBER = 1;
         const AUDIENCE_ROWS = [
           { rowNumber: 1, count: 24 },
           { rowNumber: 2, count: 29 },
@@ -5087,22 +5176,22 @@
         }
 
         function renderAuditorium() {
-          // 1. GENERAR LOS 11 PUESTOS DE LA MESA PRINCIPAL
+          // 1. GENERAR LOS 11 PUESTOS DE LA MESA PRINCIPAL EN ORDEN PROTOCOLAR (11, 09, 07, 05, 03, 01, 02, 04, 06, 08, 10)
           const headFragment = document.createDocumentFragment();
-          for (let i = 1; i <= HEAD_TABLE_COUNT; i++) {
-            const isCenter = i === HEAD_TABLE_CENTER_INDEX;
-            const seatId = `MP-${pad2(i)}`;
+          HEAD_TABLE_ORDER.forEach((seatNum) => {
+            const isCenter = seatNum === HEAD_TABLE_CENTER_NUMBER;
+            const seatId = `MP-${pad2(seatNum)}`;
             const meta = {
               id: seatId,
               section: "head",
-              shortNumber: pad2(i),
+              shortNumber: pad2(seatNum),
               isCenter,
               displayTitle: isCenter
-                ? `MESA PRINCIPAL · PUESTO ${pad2(i)} (PRESIDENCIA)`
-                : `MESA PRINCIPAL · PUESTO ${pad2(i)}`,
+                ? `MESA PRINCIPAL · PUESTO ${pad2(seatNum)} (PRESIDENCIA)`
+                : `MESA PRINCIPAL · PUESTO ${pad2(seatNum)}`,
             };
             headFragment.appendChild(createSeatButton(meta));
-          }
+          });
           headTableContainer.appendChild(headFragment);
 
           // 2. GENERAR LAS 7 FILAS CONTINUAS DEL BLOQUE DE BUTACAS (DE DERECHA A IZQUIERDA)
@@ -5183,15 +5272,16 @@
           const fragment = document.createDocumentFragment();
           let headOccupiedCount = 0;
 
-          for (let i = 1; i <= HEAD_TABLE_COUNT; i++) {
-            const seatId = `MP-${pad2(i)}`;
-            const isCenter = i === HEAD_TABLE_CENTER_INDEX;
+          HEAD_TABLE_ORDER.forEach((seatNum) => {
+            const seatId = `MP-${pad2(seatNum)}`;
+            const isCenter = seatNum === HEAD_TABLE_CENTER_NUMBER;
             const occupant = assignments[seatId];
             if (occupant) headOccupiedCount++;
 
             const card = document.createElement("button");
             card.type = "button";
             card.className = "stage-roster-card";
+            if (isCenter) card.classList.add("stage-roster-card--center");
             if (occupant) card.classList.add("is-occupied");
 
             const topRow = document.createElement("div");
@@ -5199,9 +5289,7 @@
 
             const codeEl = document.createElement("span");
             codeEl.className = "stage-roster-card__code";
-            codeEl.textContent = isCenter
-              ? `MESA PRINCIPAL ${i} · PRESIDENCIA`
-              : `MESA PRINCIPAL ${i}`;
+            codeEl.textContent = pad2(seatNum);
 
             const badgeEl = document.createElement("span");
             badgeEl.className = "stage-roster-card__badge";
@@ -5211,17 +5299,54 @@
             topRow.appendChild(badgeEl);
             card.appendChild(topRow);
 
-            const nameEl = document.createElement("div");
-            nameEl.className = "stage-roster-card__name";
-            nameEl.textContent = occupant ? toUpper(occupant.NOMBRE) : "SIN ASIGNAR";
-            card.appendChild(nameEl);
+            const bodyEl = document.createElement("div");
+            bodyEl.className = "stage-roster-card__body";
 
-            const cargoEl = document.createElement("div");
-            cargoEl.className = "stage-roster-card__cargo";
-            cargoEl.textContent = occupant
-              ? toUpper(occupant.CARGO)
-              : "HAGA CLIC PARA ASIGNAR PUESTO";
-            card.appendChild(cargoEl);
+            if (isCenter) {
+              const presEl = document.createElement("span");
+              presEl.className = "stage-roster-card__presidency";
+              presEl.textContent = "PRESIDENCIA";
+              bodyEl.appendChild(presEl);
+            }
+
+            if (occupant) {
+              const nameEl = document.createElement("div");
+              nameEl.className = "stage-roster-card__name";
+              nameEl.textContent = toUpper(occupant.NOMBRE);
+              bodyEl.appendChild(nameEl);
+
+              const ruleEl = document.createElement("span");
+              ruleEl.className = "stage-roster-card__rule";
+              ruleEl.setAttribute("aria-hidden", "true");
+              bodyEl.appendChild(ruleEl);
+
+              const cargoEl = document.createElement("div");
+              cargoEl.className = "stage-roster-card__cargo";
+              cargoEl.textContent = toUpper(occupant.CARGO);
+              bodyEl.appendChild(cargoEl);
+            } else {
+              const nameEl = document.createElement("div");
+              nameEl.className = "stage-roster-card__name";
+              nameEl.textContent = "DISPONIBLE";
+              bodyEl.appendChild(nameEl);
+
+              const ctaEl = document.createElement("span");
+              ctaEl.className = "stage-roster-card__cta";
+              ctaEl.textContent = "+ ASIGNAR";
+              bodyEl.appendChild(ctaEl);
+            }
+
+            card.appendChild(bodyEl);
+
+            card.addEventListener("mouseenter", () => {
+              const entry = seatRegistry.get(seatId);
+              if (entry) entry.element.classList.add("is-highlighted");
+            });
+
+            card.addEventListener("mouseleave", () => {
+              const entry = seatRegistry.get(seatId);
+              if (entry) entry.element.classList.remove("is-highlighted");
+            });
 
             card.addEventListener("click", () => {
               const entry = seatRegistry.get(seatId);
@@ -5229,7 +5354,7 @@
             });
 
             fragment.appendChild(card);
-          }
+          });
 
           stageRosterEl.appendChild(fragment);
 
