@@ -146,6 +146,23 @@
           0 2px 8px rgba(34, 24, 16, 0.1);
       }
 
+      /* Modo Pantalla Completa: expansión total sin márgenes ni bordes exteriores */
+      body.is-fullscreen-mode {
+        padding: 0;
+        overflow: hidden;
+      }
+
+      body.is-fullscreen-mode .auditorium-frame {
+        width: 100vw;
+        max-width: none;
+        height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+
       /* Imagen panorámica de fondo institucional bajo velo blanco al 60% de opacidad */
       .auditorium-frame::before {
         content: "";
@@ -321,6 +338,7 @@
       }
 
       .stage-tab-btn,
+      .fullscreen-btn,
       .admin-trigger-btn {
         display: inline-flex;
         align-items: center;
@@ -344,23 +362,27 @@
       }
 
       .stage-tab-btn:hover,
+      .fullscreen-btn:hover,
       .admin-trigger-btn:hover {
         filter: brightness(1.16);
         border-color: #f8df89;
       }
 
       .stage-tab-btn:active,
+      .fullscreen-btn:active,
       .admin-trigger-btn:active {
         transform: translateY(1px);
       }
 
       .stage-tab-btn:focus-visible,
+      .fullscreen-btn:focus-visible,
       .admin-trigger-btn:focus-visible {
         outline: 2px solid #f4d374;
         outline-offset: 2px;
       }
 
-      .stage-tab-btn.is-active {
+      .stage-tab-btn.is-active,
+      .fullscreen-btn.is-active {
         background: linear-gradient(180deg, #f8df8c 0%, #d49d28 100%);
         border-color: #fff2be;
         color: #2c0710;
@@ -372,10 +394,23 @@
       }
 
       .stage-tab-btn__icon,
+      .fullscreen-btn__icon,
       .admin-trigger-btn__icon {
         width: 14px;
         height: 14px;
         flex-shrink: 0;
+      }
+
+      .fullscreen-btn__icon--exit {
+        display: none;
+      }
+
+      .fullscreen-btn.is-active .fullscreen-btn__icon--enter {
+        display: none;
+      }
+
+      .fullscreen-btn.is-active .fullscreen-btn__icon--exit {
+        display: block;
       }
 
       .legend-item {
@@ -3383,6 +3418,47 @@
               </svg>
               <span>PANEL DE CONTROL</span>
             </button>
+
+            <button
+              id="btn-fullscreen"
+              type="button"
+              class="fullscreen-btn"
+              aria-pressed="false"
+              aria-label="ACTIVAR O SALIR DE PANTALLA COMPLETA"
+              title="PANTALLA COMPLETA"
+            >
+              <svg
+                class="fullscreen-btn__icon fullscreen-btn__icon--enter"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.1"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="15 3 21 3 21 9" />
+                <polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+              <svg
+                class="fullscreen-btn__icon fullscreen-btn__icon--exit"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.1"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="4 14 10 14 10 20" />
+                <polyline points="20 10 14 10 14 4" />
+                <line x1="14" y1="10" x2="21" y2="3" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+              <span id="btn-fullscreen-label">PANTALLA COMPLETA</span>
+            </button>
           </div>
         </div>
       </header>
@@ -5885,6 +5961,91 @@
           }
         });
 
+        const btnFullscreen = document.getElementById("btn-fullscreen");
+        const btnFullscreenLabel = document.getElementById("btn-fullscreen-label");
+        let isFullscreenMode = false;
+
+        function getNativeFullscreenElement() {
+          return (
+            document.fullscreenElement ||
+            document.webkitFullscreenElement ||
+            document.msFullscreenElement ||
+            null
+          );
+        }
+
+        function syncFullscreenUI(active) {
+          isFullscreenMode = Boolean(active);
+          document.body.classList.toggle("is-fullscreen-mode", isFullscreenMode);
+          if (btnFullscreen) {
+            btnFullscreen.classList.toggle("is-active", isFullscreenMode);
+            btnFullscreen.setAttribute("aria-pressed", isFullscreenMode ? "true" : "false");
+            btnFullscreen.title = isFullscreenMode
+              ? "SALIR DE PANTALLA COMPLETA"
+              : "PANTALLA COMPLETA";
+          }
+          if (btnFullscreenLabel) {
+            btnFullscreenLabel.textContent = isFullscreenMode
+              ? "SALIR PANTALLA"
+              : "PANTALLA COMPLETA";
+          }
+        }
+
+        async function enterFullscreenMode() {
+          syncFullscreenUI(true);
+          const rootEl = document.documentElement;
+          try {
+            if (!getNativeFullscreenElement()) {
+              if (rootEl.requestFullscreen) {
+                await rootEl.requestFullscreen();
+              } else if (rootEl.webkitRequestFullscreen) {
+                await rootEl.webkitRequestFullscreen();
+              } else if (rootEl.msRequestFullscreen) {
+                await rootEl.msRequestFullscreen();
+              }
+            }
+          } catch (_err) {
+            // MANTIENE EL MODO PANTALLA COMPLETA EN VENTANA SI EL NAVEGADOR O IFRAME RESTRINGE LA API NATIVA
+          }
+        }
+
+        async function exitFullscreenMode() {
+          syncFullscreenUI(false);
+          try {
+            if (getNativeFullscreenElement()) {
+              if (document.exitFullscreen) {
+                await document.exitFullscreen();
+              } else if (document.webkitExitFullscreen) {
+                await document.webkitExitFullscreen();
+              } else if (document.msExitFullscreen) {
+                await document.msExitFullscreen();
+              }
+            }
+          } catch (_err) {
+            // YA SE RESTAURÓ LA VISTA NORMAL
+          }
+        }
+
+        function toggleFullscreenMode() {
+          if (isFullscreenMode || getNativeFullscreenElement()) {
+            exitFullscreenMode();
+          } else {
+            enterFullscreenMode();
+          }
+        }
+
+        if (btnFullscreen) {
+          btnFullscreen.addEventListener("click", toggleFullscreenMode);
+        }
+
+        function handleNativeFullscreenChange() {
+          const nativeActive = Boolean(getNativeFullscreenElement());
+          syncFullscreenUI(nativeActive);
+        }
+
+        document.addEventListener("fullscreenchange", handleNativeFullscreenChange);
+        document.addEventListener("webkitfullscreenchange", handleNativeFullscreenChange);
+
         document.addEventListener("keydown", (event) => {
           if (event.key === "Escape") {
             if (masterAuthBackdrop.classList.contains("is-open")) {
@@ -5897,6 +6058,8 @@
               closeGuestsDrawer();
             } else if (pendingAssignGuest) {
               exitSelectionMode();
+            } else if (isFullscreenMode) {
+              exitFullscreenMode();
             }
           }
         });
@@ -5963,6 +6126,7 @@
           hideTooltip();
           exitSelectionMode();
           setStageOnlyMode(false);
+          exitFullscreenMode();
           if (modalBackdrop.classList.contains("is-open")) closeModal();
           if (masterAuthBackdrop.classList.contains("is-open")) closeMasterAuthModal();
           if (adminPanelBackdrop.classList.contains("is-open")) closeAdminPanel();
