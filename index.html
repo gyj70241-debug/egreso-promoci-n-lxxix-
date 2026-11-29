@@ -197,26 +197,74 @@
         justify-content: center;
         min-height: 100vh;
         padding: 16px;
+        background-color: #120b0d;
+        background-image: radial-gradient(
+          ellipse 90% 85% at 50% 45%,
+          #211417 0%,
+          #120b0d 65%,
+          #0a0607 100%
+        );
       }
 
-      /* Contenedor principal en formato amplio 16:9 con paredes blancas */
+      /* Contenedor principal en formato amplio 16:9 con fondo institucional en tono bajo y poco brillo */
       .auditorium-frame {
+        position: relative;
+        isolation: isolate;
         width: min(100%, 1408px);
         aspect-ratio: 16 / 9;
         min-height: 640px;
-        background-color: var(--bg-frame);
-        border: 1px solid #d7cfc2;
+        background-color: #140d0f;
+        border: 1px solid rgba(212, 175, 55, 0.42);
         border-radius: 10px;
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        box-shadow: 0 20px 52px rgba(34, 24, 16, 0.16);
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.62),
+          0 0 0 1px rgba(10, 4, 6, 0.65);
+      }
+
+      /* Imagen de fondo institucional con brillo reducido (tono bajo) */
+      .auditorium-frame::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image: url("/assets/aistudio/image_0c4535fd.png");
+        background-size: cover;
+        background-position: center 42%;
+        background-repeat: no-repeat;
+        filter: brightness(0.32) contrast(1.06) saturate(0.76);
+      }
+
+      /* Velo oscuro sutil para suavizar el brillo y garantizar máxima legibilidad de las sillas */
+      .auditorium-frame::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(18, 10, 12, 0.56) 0%,
+            rgba(16, 11, 13, 0.44) 48%,
+            rgba(14, 8, 10, 0.66) 100%
+          ),
+          radial-gradient(
+            ellipse 86% 78% at 50% 48%,
+            rgba(12, 8, 9, 0.14) 0%,
+            rgba(10, 6, 8, 0.58) 100%
+          );
       }
 
       /* ======================================================================
          3. ENCABEZADO INSTITUCIONAL SUPERIOR (EMBLEMA, TÍTULO Y LEYENDA)
          ====================================================================== */
       .top-bar {
+        position: relative;
+        z-index: 1;
         display: grid;
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
@@ -434,6 +482,8 @@
          4. CUERPO DEL AUDITORIO: ESCENARIO SUPERIOR + BLOQUE DE BUTACAS
          ====================================================================== */
       .auditorium-body {
+        position: relative;
+        z-index: 1;
         flex: 1;
         display: flex;
         flex-direction: column;
@@ -443,21 +493,18 @@
         min-height: 0;
       }
 
-      /* --- ESCENARIO Y MESA PRINCIPAL (SUPERIOR — PISO ALFOMBRADO DE TESTERA) --- */
+      /* --- ESCENARIO Y MESA PRINCIPAL (SUPERIOR — TRANSPARENCIA SOBRIA EN TONO BAJO) --- */
       .stage-zone {
         position: relative;
-        background-color: #d3c1a5;
-        background-image:
-          linear-gradient(
-            180deg,
-            rgba(38, 26, 16, 0.16) 0%,
-            rgba(38, 26, 16, 0.05) 50%,
-            rgba(38, 26, 16, 0.22) 100%
-          ),
-          url("/assets/aistudio/image_74c71d0d.png");
-        background-size: 100% 100%, 240px auto;
-        background-repeat: no-repeat, repeat;
-        border: 1px solid #c5b59c;
+        background: linear-gradient(
+          180deg,
+          rgba(22, 14, 15, 0.56) 0%,
+          rgba(18, 12, 13, 0.44) 55%,
+          rgba(16, 10, 11, 0.62) 100%
+        );
+        backdrop-filter: blur(1.5px);
+        -webkit-backdrop-filter: blur(1.5px);
+        border: 1px solid rgba(212, 175, 55, 0.34);
         border-bottom: 5px solid #6b4425;
         border-radius: 8px;
         padding: 0 24px 14px;
@@ -466,8 +513,8 @@
         align-items: center;
         gap: 10px;
         box-shadow:
-          inset 0 -5px 12px rgba(42, 28, 16, 0.2),
-          0 6px 16px rgba(34, 24, 16, 0.12);
+          inset 0 -5px 14px rgba(0, 0, 0, 0.36),
+          0 8px 20px rgba(0, 0, 0, 0.38);
         flex-shrink: 0;
       }
 
@@ -710,30 +757,27 @@
         );
       }
 
-      /* --- BLOQUE INFERIOR DE BUTACAS (PISO ALFOMBRADO CONTRASTADO, 7 FILAS) --- */
+      /* --- BLOQUE INFERIOR DE BUTACAS (TRANSPARENCIA SOBRIA EN TONO BAJO, 7 FILAS) --- */
       .seating-zone {
         flex: 1;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        background-color: #c2b097;
-        background-image:
-          linear-gradient(
-            180deg,
-            rgba(38, 28, 18, 0.26) 0%,
-            rgba(38, 28, 18, 0.14) 50%,
-            rgba(38, 28, 18, 0.28) 100%
-          ),
-          url("/assets/aistudio/image_74c71d0d.png");
-        background-size: 100% 100%, 220px auto;
-        background-repeat: no-repeat, repeat;
-        border: 1px solid #c5b59c;
+        background: linear-gradient(
+          180deg,
+          rgba(20, 13, 14, 0.56) 0%,
+          rgba(16, 11, 12, 0.48) 50%,
+          rgba(14, 9, 10, 0.64) 100%
+        );
+        backdrop-filter: blur(1.5px);
+        -webkit-backdrop-filter: blur(1.5px);
+        border: 1px solid rgba(212, 175, 55, 0.34);
         border-radius: 8px;
         padding: 0 14px 12px;
         overflow: hidden;
         box-shadow:
-          inset 0 4px 14px rgba(38, 26, 16, 0.16),
-          0 4px 14px rgba(34, 24, 16, 0.08);
+          inset 0 4px 16px rgba(0, 0, 0, 0.34),
+          0 8px 20px rgba(0, 0, 0, 0.36);
         min-height: 0;
       }
 
@@ -808,8 +852,8 @@
         height: var(--seat-h);
         padding: 0 0 2px;
         border-radius: 6px 6px 4px 4px;
-        border: 1px solid rgba(204, 166, 74, 0.38);
-        border-top: 3px solid rgba(226, 189, 86, 0.74);
+        border: 1px solid rgba(218, 180, 84, 0.54);
+        border-top: 3px solid rgba(236, 198, 96, 0.82);
         border-bottom: 3px solid #1d050a;
         background-color: #3d0f19;
         background-image:
@@ -1768,7 +1812,7 @@
       body:not(.is-authenticated) {
         padding: 0;
         overflow: hidden;
-        background-color: #ffffff;
+        background-color: #160a0d;
       }
 
       body:not(.is-authenticated) .auditorium-frame,
@@ -1790,46 +1834,51 @@
         padding: clamp(24px, 3.5vw, 48px);
         overflow-x: hidden;
         overflow-y: auto;
-        background:
-          radial-gradient(ellipse 72% 72% at 68% 48%, #ffffff 0%, #f9f7f3 52%, #ece7de 100%);
+        background-color: #160a0d;
+        background-image:
+          linear-gradient(
+            90deg,
+            rgba(18, 6, 9, 0.72) 0%,
+            rgba(20, 9, 11, 0.46) 44%,
+            rgba(18, 8, 10, 0.5) 72%,
+            rgba(14, 5, 7, 0.68) 100%
+          ),
+          radial-gradient(
+            ellipse 86% 84% at 50% 48%,
+            rgba(24, 14, 10, 0.1) 0%,
+            rgba(14, 5, 7, 0.58) 100%
+          ),
+          url("/assets/aistudio/image_bcef8737.png");
+        background-size: cover, cover, cover;
+        background-position: center center, center center, center center;
+        background-repeat: no-repeat;
         text-transform: uppercase;
       }
 
-      /* Marco arquitectónico blanco con relieve tridimensional */
+      /* Marco ceremonial dorado sobrio sobre el salón institucional */
       .login-screen::before {
         content: "";
         position: fixed;
-        inset: 18px;
-        border-radius: 12px;
+        inset: 16px;
+        border-radius: 10px;
         pointer-events: none;
         z-index: 0;
-        background:
-          linear-gradient(
-            145deg,
-            rgba(255, 255, 255, 0.94) 0%,
-            rgba(250, 248, 244, 0.72) 48%,
-            rgba(240, 235, 226, 0.65) 100%
-          );
-        border: 1px solid rgba(196, 160, 68, 0.34);
+        border: 1px solid rgba(212, 175, 55, 0.42);
         box-shadow:
-          inset 2px 2px 0 rgba(255, 255, 255, 0.98),
-          inset -2px -2px 6px rgba(138, 122, 98, 0.16),
-          0 16px 40px rgba(72, 58, 42, 0.1),
-          0 2px 6px rgba(72, 58, 42, 0.08);
+          inset 0 0 60px rgba(10, 3, 5, 0.45),
+          inset 0 1px 0 rgba(255, 236, 176, 0.22),
+          0 0 0 1px rgba(10, 3, 5, 0.55);
       }
 
-      /* Segundo filete interior en bajorrelieve */
+      /* Filete interior sutil en relieve metálico */
       .login-screen::after {
         content: "";
         position: fixed;
-        inset: 28px;
-        border-radius: 8px;
+        inset: 24px;
+        border-radius: 7px;
         pointer-events: none;
         z-index: 0;
-        border: 1px solid rgba(255, 255, 255, 0.92);
-        box-shadow:
-          inset 1px 1px 3px rgba(138, 122, 98, 0.14),
-          inset -1px -1px 2px rgba(255, 255, 255, 0.95);
+        border: 1px solid rgba(212, 175, 55, 0.18);
       }
 
       .login-screen.is-hidden {
@@ -1839,80 +1888,81 @@
       .login-layout {
         position: relative;
         z-index: 2;
-        width: min(100%, 1240px);
-        display: grid;
-        grid-template-columns: minmax(340px, 420px) 1px minmax(340px, 1fr);
+        width: 100%;
+        max-width: 1380px;
+        min-height: calc(100vh - clamp(48px, 7vw, 96px));
+        display: flex;
         align-items: center;
-        gap: clamp(28px, 4.2vw, 64px);
-        padding: clamp(16px, 2vw, 28px) clamp(18px, 3vw, 44px);
+        justify-content: flex-start;
+        padding: clamp(10px, 1.4vw, 20px) clamp(14px, 2.2vw, 30px);
       }
 
       .login-divider {
-        width: 1px;
-        height: min(64vh, 460px);
-        background: linear-gradient(
-          180deg,
-          transparent 0%,
-          rgba(186, 148, 56, 0.55) 18%,
-          rgba(186, 148, 56, 0.65) 50%,
-          rgba(186, 148, 56, 0.55) 82%,
-          transparent 100%
-        );
-        box-shadow: 1px 0 0 rgba(255, 255, 255, 0.95);
+        display: none;
       }
 
       .login-emblem-showcase {
-        position: relative;
+        position: fixed;
+        top: 28px;
+        right: 30px;
+        z-index: 5;
+        width: clamp(175px, 16vw, 238px);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: clamp(16px, 2.5vw, 34px);
-        border-radius: 14px;
+        padding: 8px 10px;
+        border-radius: 10px;
         background: radial-gradient(
-          ellipse 78% 74% at 50% 48%,
-          rgba(255, 255, 255, 0.96) 0%,
-          rgba(247, 244, 238, 0.72) 66%,
-          rgba(238, 232, 222, 0.25) 100%
+          ellipse 78% 76% at 50% 48%,
+          rgba(26, 10, 14, 0.72) 0%,
+          rgba(16, 7, 10, 0.58) 64%,
+          rgba(12, 5, 7, 0.42) 100%
         );
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
         box-shadow:
-          inset 2px 2px 0 rgba(255, 255, 255, 0.98),
-          inset -3px -3px 10px rgba(132, 116, 92, 0.14),
-          0 14px 32px rgba(64, 52, 38, 0.08);
-        border: 1px solid rgba(196, 160, 68, 0.24);
+          0 14px 32px rgba(0, 0, 0, 0.62),
+          0 4px 12px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 236, 178, 0.24),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(212, 175, 55, 0.5);
         user-select: none;
       }
 
       .login-emblem-showcase__img {
-        width: min(100%, 660px);
-        max-height: 74vh;
+        width: 100%;
+        max-height: 20vh;
         height: auto;
         display: block;
         object-fit: contain;
         filter:
-          drop-shadow(0 -2px 2px rgba(255, 255, 255, 0.85))
-          drop-shadow(0 5px 7px rgba(32, 24, 16, 0.28))
-          drop-shadow(0 18px 28px rgba(32, 24, 16, 0.22))
-          contrast(1.04)
-          saturate(1.04);
+          drop-shadow(0 0 18px rgba(250, 224, 140, 0.16))
+          drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72))
+          drop-shadow(0 20px 34px rgba(0, 0, 0, 0.62))
+          contrast(1.06)
+          saturate(1.06);
       }
 
       .login-card {
         position: relative;
         z-index: 2;
         width: 100%;
+        max-width: 410px;
         background: linear-gradient(
           135deg,
-          #360c15 0%,
-          #3b0e18 52%,
-          #40101b 100%
+          rgba(54, 12, 21, 0.96) 0%,
+          rgba(59, 14, 24, 0.96) 52%,
+          rgba(64, 16, 27, 0.96) 100%
         );
-        border: 1.5px solid rgba(212, 175, 55, 0.78);
-        border-top: 3px solid #e6c15a;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1.5px solid rgba(212, 175, 55, 0.84);
+        border-top: 3px solid #f0cc66;
         border-radius: 9px;
         box-shadow:
-          0 24px 52px rgba(34, 12, 16, 0.3),
-          0 8px 18px rgba(34, 12, 16, 0.18),
-          inset 0 1px 0 rgba(255, 242, 198, 0.24);
+          0 28px 66px rgba(0, 0, 0, 0.74),
+          0 10px 24px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 242, 198, 0.28);
         overflow: hidden;
       }
 
@@ -1920,7 +1970,7 @@
         padding: 22px 26px 16px;
         text-align: center;
         background: linear-gradient(135deg, #360c15 0%, #3b0e18 52%, #40101b 100%);
-        border-bottom: 1.5px solid rgba(212, 175, 55, 0.55);
+        border-bottom: 1.5px solid rgba(212, 175, 55, 0.58);
       }
 
       .login-card__emblem {
@@ -2105,9 +2155,11 @@
         }
 
         .login-layout {
-          grid-template-columns: 1fr;
-          justify-items: center;
-          gap: 24px;
+          min-height: auto;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 16px;
           padding: 16px 12px;
         }
 
@@ -2120,8 +2172,11 @@
         }
 
         .login-emblem-showcase {
-          width: min(100%, 460px);
-          padding: 18px;
+          position: static;
+          order: -1;
+          align-self: flex-end;
+          width: min(100%, 200px);
+          padding: 8px 10px;
         }
       }
 
@@ -2590,6 +2645,8 @@
          11. BARRA INFERIOR Y BOTÓN DE CERRAR SESIÓN (DORADO CON RELIEVE)
          ====================================================================== */
       .auditorium-footer {
+        position: relative;
+        z-index: 1;
         display: flex;
         align-items: center;
         justify-content: flex-end;
