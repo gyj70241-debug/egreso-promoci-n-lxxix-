@@ -30,6 +30,10 @@
         "ACTUALIZADO_EN": {
           "type": "number",
           "description": "Marca temporal en milisegundos de la última actualización."
+        },
+        "ARRIBO_EN": {
+          "type": "number",
+          "description": "Marca temporal en milisegundos de la hora de arribo registrada al asignar el asiento."
         }
       },
       "required": ["NOMBRE", "CARGO", "CATEGORIA", "ACTUALIZADO_EN"]

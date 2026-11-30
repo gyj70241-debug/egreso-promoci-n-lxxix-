@@ -2069,6 +2069,34 @@
         white-space: nowrap;
       }
 
+      .guest-card__arrival-time {
+        margin-top: 2px;
+        padding-top: 5px;
+        border-top: 1px dashed rgba(45, 70, 18, 0.28);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #1c3508;
+      }
+
+      .guest-card__arrival-icon {
+        width: 12px;
+        height: 12px;
+        color: #3d5a1c;
+        flex-shrink: 0;
+      }
+
+      .admin-pill--arrival {
+        background-color: rgba(75, 105, 40, 0.24);
+        color: #d9f99d;
+        border: 1px solid rgba(155, 196, 88, 0.55);
+      }
+
       /* Aviso flotante superior para el Modo de Selección directa desde el widget */
       .selection-banner {
         position: fixed;
@@ -5363,8 +5391,31 @@
             .replace(/[\u0300-\u036f]/g, "");
         }
 
+        function formatArrivalTime(timestamp, includeSeconds) {
+          if (typeof timestamp !== "number" || !Number.isFinite(timestamp) || timestamp <= 0) {
+            return "";
+          }
+          const d = new Date(timestamp);
+          if (Number.isNaN(d.getTime())) return "";
+          const hh = String(d.getHours()).padStart(2, "0");
+          const mm = String(d.getMinutes()).padStart(2, "0");
+          if (includeSeconds) {
+            const ss = String(d.getSeconds()).padStart(2, "0");
+            return `${hh}:${mm}:${ss} HRS`;
+          }
+          return `${hh}:${mm} HRS`;
+        }
+
         function normalizeAssignmentRecord(record) {
           if (!record || typeof record !== "object") return null;
+
+          const arriboTs =
+            typeof record.ARRIBO_EN === "number" && Number.isFinite(record.ARRIBO_EN)
+              ? record.ARRIBO_EN
+              : typeof record.ACTUALIZADO_EN === "number" &&
+                  Number.isFinite(record.ACTUALIZADO_EN)
+                ? record.ACTUALIZADO_EN
+                : null;
 
           if (record.NOMBRE || record.CARGO) {
             return {
@@ -5372,6 +5423,7 @@
               NOMBRE: toUpper(record.NOMBRE),
               CARGO: toUpper(record.CARGO),
               CATEGORIA: toUpper(record.CATEGORIA || ""),
+              ARRIBO_EN: arriboTs,
             };
           }
 
@@ -5384,6 +5436,7 @@
               NOMBRE: nombreCompuesto,
               CARGO: toUpper(record.gradoCargo || ""),
               CATEGORIA: "",
+              ARRIBO_EN: arriboTs,
             };
           }
 
@@ -5414,12 +5467,18 @@
           if (!fb.isConfigured || !fb.db || !fb.api) return;
           const cleanSeatId = toUpper(seatId);
           const cleanPrevId = previousSeatId ? toUpper(previousSeatId) : null;
+          const now = Date.now();
+          const arriboEn =
+            typeof record.ARRIBO_EN === "number" && Number.isFinite(record.ARRIBO_EN)
+              ? record.ARRIBO_EN
+              : now;
           const payload = {
             guestId: record.guestId ? sanitizeDocId(record.guestId, 64) : null,
             NOMBRE: clampUpper(record.NOMBRE, 200),
             CARGO: clampUpper(record.CARGO, 250),
             CATEGORIA: clampUpper(record.CATEGORIA || "", 200),
-            ACTUALIZADO_EN: Date.now(),
+            ACTUALIZADO_EN: now,
+            ARRIBO_EN: arriboEn,
           };
           try {
             if (cleanPrevId && cleanPrevId !== cleanSeatId) {
@@ -5623,6 +5682,10 @@
             const guest = GUEST_MAP.get(pendingAssignGuest.ID) || pendingAssignGuest;
             const guestSeatMap = getGuestSeatMap();
             const previousSeatId = guestSeatMap.get(guest.ID);
+            const preservedArrival =
+              previousSeatId && assignments[previousSeatId]
+                ? assignments[previousSeatId].ARRIBO_EN
+                : null;
             if (previousSeatId && previousSeatId !== seatId) {
               delete assignments[previousSeatId];
               syncSeatAppearance(previousSeatId);
@@ -5633,6 +5696,7 @@
               NOMBRE: toUpper(guest.NOMBRE),
               CARGO: toUpper(guest.CARGO),
               CATEGORIA: toUpper(guest.CATEGORIA || ""),
+              ARRIBO_EN: preservedArrival || Date.now(),
             };
 
             assignments[seatId] = newRecord;
@@ -5945,7 +6009,10 @@
 
           tooltipCargoEl.textContent = toUpper(occupant.CARGO);
           tooltipNombreEl.textContent = toUpper(occupant.NOMBRE);
-          tooltipCodeEl.textContent = `ASIENTO: ${toUpper(seatId)}`;
+          const tooltipArrival = formatArrivalTime(occupant.ARRIBO_EN);
+          tooltipCodeEl.textContent = tooltipArrival
+            ? `ASIENTO: ${toUpper(seatId)} · ARRIBO: ${tooltipArrival}`
+            : `ASIENTO: ${toUpper(seatId)}`;
 
           tooltipEl.classList.add("is-visible");
           tooltipEl.setAttribute("aria-hidden", "false");
@@ -6017,9 +6084,13 @@
             if (!query) return true;
 
             const seatReadable = assignedSeat ? formatSeatReadableLabel(assignedSeat) : "";
+            const assignedRecord = assignedSeat ? assignments[assignedSeat] : null;
+            const arrivalText = assignedRecord
+              ? formatArrivalTime(assignedRecord.ARRIBO_EN)
+              : "";
             const statusToken = assignedSeat ? "ARRIBO ARRIBÓ" : "SIN ASIGNAR";
             const haystack = normalizeSearch(
-              `${guest.NOMBRE} ${guest.CARGO} ${guest.CATEGORIA} ${assignedSeat || ""} ${seatReadable} ${statusToken}`
+              `${guest.NOMBRE} ${guest.CARGO} ${guest.CATEGORIA} ${assignedSeat || ""} ${seatReadable} ${statusToken} ${arrivalText}`
             );
             return haystack.includes(query);
           });
@@ -6055,6 +6126,13 @@
 
             items.forEach((guest) => {
               const assignedSeat = guestSeatMap.get(guest.ID);
+              const assignedRecord = assignedSeat ? assignments[assignedSeat] : null;
+              const arrivalShort = assignedRecord
+                ? formatArrivalTime(assignedRecord.ARRIBO_EN, false)
+                : "";
+              const arrivalFull = assignedRecord
+                ? formatArrivalTime(assignedRecord.ARRIBO_EN, true)
+                : "";
               const card = document.createElement("div");
               card.className = assignedSeat
                 ? "guest-card guest-card--assigned"
@@ -6108,7 +6186,20 @@
               card.appendChild(cargoEl);
 
               if (assignedSeat) {
-                card.title = `VER UBICACIÓN EN ${formatSeatReadableLabel(assignedSeat)} — ARRIBÓ`;
+                if (arrivalShort) {
+                  const arrivalEl = document.createElement("div");
+                  arrivalEl.className = "guest-card__arrival-time";
+                  arrivalEl.innerHTML =
+                    '<svg class="guest-card__arrival-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+                  const arrivalSpan = document.createElement("span");
+                  arrivalSpan.textContent = `HORA DE ARRIBO: ${arrivalShort}`;
+                  arrivalEl.appendChild(arrivalSpan);
+                  card.appendChild(arrivalEl);
+                }
+
+                card.title = arrivalFull
+                  ? `VER UBICACIÓN EN ${formatSeatReadableLabel(assignedSeat)} — ARRIBÓ A LAS ${arrivalFull}`
+                  : `VER UBICACIÓN EN ${formatSeatReadableLabel(assignedSeat)} — ARRIBÓ`;
                 card.addEventListener("click", () => {
                   closeGuestsDrawer();
                   highlightSeat(assignedSeat);
@@ -6347,6 +6438,10 @@
           // SI EL INVITADO YA TENÍA OTRA SILLA, LIBERARLA AUTOMÁTICAMENTE PARA EVITAR DUPLICADOS
           const guestSeatMap = getGuestSeatMap();
           const previousSeatId = guestSeatMap.get(guest.ID);
+          const preservedArrival =
+            previousSeatId && assignments[previousSeatId]
+              ? assignments[previousSeatId].ARRIBO_EN
+              : null;
           if (previousSeatId && previousSeatId !== targetSeatId) {
             delete assignments[previousSeatId];
             syncSeatAppearance(previousSeatId);
@@ -6357,6 +6452,7 @@
             NOMBRE: guest.NOMBRE,
             CARGO: guest.CARGO,
             CATEGORIA: guest.CATEGORIA,
+            ARRIBO_EN: preservedArrival || Date.now(),
           };
 
           assignments[targetSeatId] = newRecord;
@@ -7006,6 +7102,16 @@
               seatPill.className = "admin-pill admin-pill--seat";
               seatPill.textContent = assignedSeat;
               meta.appendChild(seatPill);
+
+              const adminArrival = assignments[assignedSeat]
+                ? formatArrivalTime(assignments[assignedSeat].ARRIBO_EN)
+                : "";
+              if (adminArrival) {
+                const arrivalPill = document.createElement("span");
+                arrivalPill.className = "admin-pill admin-pill--arrival";
+                arrivalPill.textContent = `ARRIBO ${adminArrival}`;
+                meta.appendChild(arrivalPill);
+              }
             }
 
             const delBtn = document.createElement("button");

@@ -24,12 +24,13 @@ service cloud.firestore {
 
     function isValidSeatAssignment(data) {
       return data.keys().hasAll(['NOMBRE', 'CARGO', 'CATEGORIA', 'ACTUALIZADO_EN']) &&
-        data.keys().hasOnly(['guestId', 'NOMBRE', 'CARGO', 'CATEGORIA', 'ACTUALIZADO_EN']) &&
+        data.keys().hasOnly(['guestId', 'NOMBRE', 'CARGO', 'CATEGORIA', 'ACTUALIZADO_EN', 'ARRIBO_EN']) &&
         (!('guestId' in data) || data.guestId == null || (data.guestId is string && data.guestId.size() <= 64)) &&
         data.NOMBRE is string && data.NOMBRE.size() >= 1 && data.NOMBRE.size() <= 200 &&
         data.CARGO is string && data.CARGO.size() >= 1 && data.CARGO.size() <= 250 &&
         data.CATEGORIA is string && data.CATEGORIA.size() <= 200 &&
-        (data.ACTUALIZADO_EN is int || data.ACTUALIZADO_EN is float);
+        (data.ACTUALIZADO_EN is int || data.ACTUALIZADO_EN is float) &&
+        (!('ARRIBO_EN' in data) || data.ARRIBO_EN is int || data.ARRIBO_EN is float);
     }
 
     function isValidGuest(data, guestId) {
@@ -64,7 +65,7 @@ service cloud.firestore {
       allow list: if request.query.limit <= 500;
       allow create: if isValidSeatId(seatId) && isValidSeatAssignment(incoming());
       allow update: if isValidSeatId(seatId) && isValidSeatAssignment(incoming()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['guestId', 'NOMBRE', 'CARGO', 'CATEGORIA', 'ACTUALIZADO_EN']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['guestId', 'NOMBRE', 'CARGO', 'CATEGORIA', 'ACTUALIZADO_EN', 'ARRIBO_EN']);
       allow delete: if isValidSeatId(seatId);
     }
 
