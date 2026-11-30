@@ -91,14 +91,14 @@
         --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
         --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-        /* Geometría proporcional a pantalla completa para 34 butacas en la fila 7 sin desbordamiento */
+        /* Geometría canónica exacta para mostrar las 34 butacas de la fila 7 y el escenario completos */
         --seat-gap: 3px;
-        --seat-w: clamp(20px, calc((100vw - 180px) / 34 - 3px), 38px);
-        --seat-h: clamp(25px, calc(var(--seat-w) * 1.12), 42px);
+        --seat-w: 33px;
+        --seat-h: 37px;
       }
 
       /* ======================================================================
-         2. REINICIO BASE Y ENCUADRE A PANTALLA COMPLETA (APP NATIVA / PWA)
+         2. REINICIO BASE Y ENCUADRE ADAPTABLE A CUALQUIER PANTALLA (PC/TABLET/MÓVIL)
          ====================================================================== */
       *,
       *::before,
@@ -142,9 +142,10 @@
         overflow: hidden;
       }
 
-      /* Contenedor principal a pantalla completa sin márgenes ni bordes exteriores */
+      /* Contenedor exterior a pantalla completa con fondo panorámico continuo en cualquier relación de aspecto */
       .auditorium-frame {
-        position: relative;
+        position: fixed;
+        inset: 0;
         isolation: isolate;
         width: 100vw;
         max-width: none;
@@ -155,9 +156,35 @@
         border: none;
         border-radius: 0;
         display: flex;
-        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         overflow: hidden;
         box-shadow: none;
+        touch-action: none;
+      }
+
+      /* Lienzo canónico escalado proporcionalmente para verse 100% completo en celular, tablet y PC */
+      .auditorium-canvas {
+        position: relative;
+        z-index: 1;
+        width: 1408px;
+        height: 792px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transform-origin: center center;
+        will-change: transform;
+      }
+
+      /* En celular o tablet vertical, enmarca con sobriedad la vista completa 16:9 sobre el fondo panorámico */
+      .auditorium-canvas.is-portrait-sheet {
+        border: 1.5px solid rgba(186, 152, 84, 0.72);
+        border-radius: 10px;
+        box-shadow:
+          0 18px 46px rgba(24, 12, 16, 0.34),
+          0 0 0 1px rgba(59, 15, 25, 0.25);
+        background: rgba(255, 255, 255, 0.22);
       }
 
       /* Modo Pantalla Completa nativo (API Fullscreen del sistema) */
@@ -299,7 +326,7 @@
         align-items: center;
         justify-content: center;
         justify-self: center;
-        height: clamp(54px, 5vw, 72px);
+        height: 64px;
         overflow: hidden;
       }
 
@@ -612,12 +639,12 @@
       }
 
       body.is-stage-only .stage-lectern {
-        width: clamp(62px, 5.6vw, 84px);
+        width: 78px;
         gap: 6px;
       }
 
       body.is-stage-only .stage-lectern__cutout {
-        height: clamp(62px, 5.4vw, 82px);
+        height: 76px;
       }
 
       body.is-stage-only .stage-lectern__label {
@@ -630,19 +657,19 @@
       }
 
       body.is-stage-only .head-table-seats {
-        gap: clamp(9px, 1vw, 15px);
+        gap: 13px;
       }
 
       body.is-stage-only .seat-btn--head {
-        width: clamp(50px, 4.6vw, 68px);
-        height: clamp(52px, 4.8vw, 68px);
+        width: 62px;
+        height: 64px;
         font-size: 0.9rem;
         padding-bottom: 5px;
       }
 
       body.is-stage-only .seat-btn--center {
-        width: clamp(58px, 5.2vw, 76px);
-        height: clamp(60px, 5.4vw, 76px);
+        width: 70px;
+        height: 72px;
         font-size: 0.96rem;
       }
 
@@ -664,14 +691,6 @@
         align-items: stretch;
         padding-top: 12px;
         border-top: 1px solid rgba(182, 144, 68, 0.5);
-      }
-
-      @media (max-width: 1120px) {
-        body.is-stage-only .stage-roster {
-          grid-template-columns: repeat(11, minmax(104px, 1fr));
-          overflow-x: auto;
-          padding-bottom: 4px;
-        }
       }
 
       .stage-roster-card {
@@ -880,7 +899,7 @@
       }
 
       .stage-lectern {
-        width: clamp(44px, 4vw, 58px);
+        width: 54px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -891,7 +910,7 @@
 
       /* Recorte exacto del atril sin fondo, reducido a la mitad con sombra siguiendo la silueta */
       .stage-lectern__cutout {
-        height: clamp(42px, 3.6vw, 50px);
+        height: 48px;
         aspect-ratio: 896 / 1200;
         filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.72))
           drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
@@ -998,7 +1017,7 @@
       }
 
       .head-table-desk__rule {
-        width: clamp(24px, 4vw, 64px);
+        width: 56px;
         height: 1px;
         background: linear-gradient(
           to right,
@@ -1054,7 +1073,7 @@
       /* Gradas reducidas a la mitad, sin recuadro ni fondo, contrastadas sobre el fondo blanco */
       .stage-stairs {
         position: relative;
-        width: clamp(44px, 4vw, 58px);
+        width: 54px;
         aspect-ratio: 1200 / 896;
         filter: drop-shadow(0 4px 6px rgba(38, 24, 12, 0.38))
           drop-shadow(0 1px 2px rgba(38, 24, 12, 0.26));
@@ -1190,7 +1209,7 @@
           0 0 5px rgba(0, 0, 0, 0.85);
         font-family: var(--font-mono);
         font-variant-numeric: tabular-nums;
-        font-size: clamp(0.6rem, 0.68vw, 0.7rem);
+        font-size: 0.68rem;
         font-weight: 700;
         line-height: 1;
         display: inline-flex;
@@ -1238,8 +1257,8 @@
 
       /* Variante específica de las 11 sillas de la Mesa Principal (01 al 11) con emblema y relieve 3D */
       .seat-btn--head {
-        width: clamp(36px, 3.1vw, 46px);
-        height: clamp(38px, 3.3vw, 46px);
+        width: 44px;
+        height: 45px;
         padding-bottom: 3px;
         align-items: flex-end;
         font-size: 0.72rem;
@@ -1292,8 +1311,8 @@
 
       /* Puesto central de Presidencia (MP-01), más alto y con mayor relieve */
       .seat-btn--center {
-        width: clamp(42px, 3.5vw, 52px);
-        height: clamp(44px, 3.8vw, 52px);
+        width: 50px;
+        height: 51px;
         border-top-width: 4px;
         border-color: rgba(232, 196, 94, 0.65);
         box-shadow:
@@ -2213,57 +2232,90 @@
       }
 
       /* ======================================================================
-         8. AJUSTES RESPONSIVOS PARA PANTALLAS MÁS ESTRECHAS
+         8. AJUSTES RESPONSIVOS PARA CELULAR, TABLET Y PC (VISTA 100% COMPLETA)
          ====================================================================== */
-      @media (max-width: 1024px) {
-        body.is-authenticated {
-          overflow-y: auto;
-        }
-
-        .auditorium-frame {
-          aspect-ratio: auto;
-          height: auto;
-          min-height: 100dvh;
-        }
-
-        .top-bar {
-          grid-template-columns: 1fr;
-          justify-items: center;
-          gap: 8px;
-          padding: 12px 18px;
-          min-height: auto;
-        }
-
-        .top-bar__emblem {
-          order: -1;
-        }
-
-        .brand-group,
-        .top-bar__right {
-          justify-self: center;
-        }
-
-        .top-bar__right {
-          align-items: center;
-        }
-
-        .top-bar__actions {
-          justify-content: center;
-        }
-
-        .brand-group {
-          align-items: center;
-          text-align: center;
-        }
+      .seating-scroll {
+        overflow: hidden;
       }
 
-      @media (max-width: 820px) {
-        .stage-deck {
-          justify-content: center;
+      /* Controles compactos de zoom táctil (visibles solo en pantallas reducidas) */
+      .viewport-zoom-bar {
+        position: fixed;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 95;
+        display: none;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        border-radius: 8px;
+        background: linear-gradient(180deg, rgba(64, 15, 27, 0.94) 0%, rgba(36, 8, 15, 0.96) 100%);
+        border: 1px solid rgba(232, 196, 94, 0.72);
+        box-shadow:
+          0 10px 26px rgba(10, 3, 5, 0.45),
+          inset 0 1px 0 rgba(255, 240, 190, 0.22);
+        backdrop-filter: blur(6px);
+      }
+
+      .viewport-zoom-bar.is-visible {
+        display: inline-flex;
+      }
+
+      .viewport-zoom-btn {
+        min-width: 30px;
+        height: 28px;
+        padding: 0 9px;
+        border-radius: 5px;
+        border: 1px solid rgba(232, 196, 94, 0.65);
+        background: linear-gradient(180deg, #5a1828 0%, #370c16 100%);
+        color: #fae08c;
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+      }
+
+      .viewport-zoom-btn:hover {
+        filter: brightness(1.15);
+        border-color: #fff0b8;
+      }
+
+      .viewport-zoom-btn:active {
+        transform: translateY(1px);
+      }
+
+      .viewport-zoom-btn--reset {
+        min-width: 96px;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        background: linear-gradient(180deg, #f3d277 0%, #c68e1f 100%);
+        border-color: #fff0b8;
+        color: #2c0710;
+      }
+
+      @media (max-width: 960px), (max-height: 540px) {
+        .guests-tab {
+          padding: 9px 6px;
+          gap: 5px;
+          font-size: 0.68rem;
+          letter-spacing: 0.08em;
+          border-radius: 0 6px 6px 0;
         }
 
-        .stage-lectern {
-          display: none;
+        .guests-tab__icon {
+          width: 12px;
+          height: 12px;
+        }
+
+        .guests-tab__count {
+          font-size: 0.62rem;
+          padding: 2px 1px;
         }
       }
 
@@ -2285,6 +2337,7 @@
       }
 
       body:not(.is-authenticated) .auditorium-frame,
+      body:not(.is-authenticated) .viewport-zoom-bar,
       body:not(.is-authenticated) .guests-tab,
       body:not(.is-authenticated) .guests-drawer,
       body:not(.is-authenticated) .guests-drawer-backdrop,
@@ -2670,6 +2723,48 @@
           align-self: flex-end;
           width: min(100%, 185px);
           padding: 7px 9px;
+        }
+      }
+
+      @media (max-height: 540px) {
+        .login-screen {
+          padding: 10px 18px;
+        }
+
+        .login-layout {
+          min-height: calc(100dvh - 20px);
+          padding: 4px 10px 6px;
+        }
+
+        .login-emblem-showcase {
+          position: fixed;
+          top: 14px;
+          right: 16px;
+          width: 132px;
+          padding: 4px 6px;
+        }
+
+        .login-card {
+          max-width: 288px;
+        }
+
+        .login-card__header {
+          padding: 8px 14px 7px;
+        }
+
+        .login-card__emblem {
+          height: 30px;
+        }
+
+        .login-form {
+          padding: 8px 14px 10px;
+          gap: 6px;
+        }
+
+        .login-input,
+        .login-submit {
+          height: 30px;
+          font-size: 0.74rem;
         }
       }
 
@@ -3566,8 +3661,13 @@
       </button>
     </div>
 
-    <!-- Contenedor principal en formato 16:9 -->
-    <main class="auditorium-frame" aria-label="PLANO INTERACTIVO DEL AUDITORIO">
+    <!-- Contenedor principal adaptable a pantalla completa en PC, tablet y celular -->
+    <main
+      id="auditorium-frame"
+      class="auditorium-frame"
+      aria-label="PLANO INTERACTIVO DEL AUDITORIO"
+    >
+      <div id="auditorium-canvas" class="auditorium-canvas">
       <!-- Encabezado institucional con título, emblema central y leyenda de estado -->
       <header class="top-bar">
         <div class="brand-group">
@@ -3858,7 +3958,41 @@
           <span class="logout-btn__text">CERRAR SESIÓN</span>
         </button>
       </footer>
+      </div>
     </main>
+
+    <!-- Controles discretos de zoom táctil para celular y tablet -->
+    <div
+      id="viewport-zoom-bar"
+      class="viewport-zoom-bar"
+      role="toolbar"
+      aria-label="CONTROLES DE ZOOM DE VISTA"
+    >
+      <button
+        id="btn-zoom-out"
+        type="button"
+        class="viewport-zoom-btn"
+        aria-label="ALEJAR VISTA"
+      >
+        −
+      </button>
+      <button
+        id="btn-zoom-reset"
+        type="button"
+        class="viewport-zoom-btn viewport-zoom-btn--reset"
+        aria-label="RESTAURAR VISTA COMPLETA"
+      >
+        COMPLETO
+      </button>
+      <button
+        id="btn-zoom-in"
+        type="button"
+        class="viewport-zoom-btn"
+        aria-label="ACERCAR VISTA"
+      >
+        +
+      </button>
+    </div>
 
     <!-- Tooltip flotante para mostrar CARGO y NOMBRE totalmente en mayúsculas -->
     <div id="seat-tooltip" class="seat-tooltip" role="tooltip" aria-hidden="true">
@@ -6338,10 +6472,210 @@
         function handleNativeFullscreenChange() {
           const nativeActive = Boolean(getNativeFullscreenElement());
           syncFullscreenUI(nativeActive);
+          window.requestAnimationFrame(updateAuditoriumViewportScale);
         }
 
         document.addEventListener("fullscreenchange", handleNativeFullscreenChange);
         document.addEventListener("webkitfullscreenchange", handleNativeFullscreenChange);
+
+        /* --------------------------------------------------------------------
+           ESCALADO ADAPTABLE UNIVERSAL (PC, TABLET Y CELULAR — VISTA COMPLETA)
+           Garantiza que el auditorio completo (encabezado, escenario, atriles,
+           11 sillas de mesa principal y las 7 filas de 213 butacas) se vea
+           íntegro sin cortes en cualquier pantalla, con soporte de zoom táctil.
+           -------------------------------------------------------------------- */
+        const auditoriumFrameEl = document.getElementById("auditorium-frame");
+        const auditoriumCanvasEl = document.getElementById("auditorium-canvas");
+        const viewportZoomBar = document.getElementById("viewport-zoom-bar");
+        const btnZoomIn = document.getElementById("btn-zoom-in");
+        const btnZoomOut = document.getElementById("btn-zoom-out");
+        const btnZoomReset = document.getElementById("btn-zoom-reset");
+
+        const DESIGN_WIDTH = 1408;
+        const DESIGN_HEIGHT = 792;
+        const MIN_USER_ZOOM = 1;
+        const MAX_USER_ZOOM = 3.2;
+
+        let baseViewportScale = 1;
+        let userZoom = 1;
+        let panX = 0;
+        let panY = 0;
+        let activeCanvasW = DESIGN_WIDTH;
+        let activeCanvasH = DESIGN_HEIGHT;
+
+        function getViewportDimensions() {
+          const vv = window.visualViewport;
+          return {
+            vw: Math.max(240, vv ? vv.width : window.innerWidth),
+            vh: Math.max(240, vv ? vv.height : window.innerHeight),
+          };
+        }
+
+        function clampPanOffsets(vw, vh, totalScale) {
+          if (userZoom <= 1.001) {
+            panX = 0;
+            panY = 0;
+            return;
+          }
+          const scaledW = activeCanvasW * totalScale;
+          const scaledH = activeCanvasH * totalScale;
+          const maxPanX = Math.max(0, (scaledW - vw) / 2 + 24);
+          const maxPanY = Math.max(0, (scaledH - vh) / 2 + 24);
+          panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+          panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+        }
+
+        function updateZoomBarUI() {
+          if (!viewportZoomBar) return;
+          const needsCompactControls = baseViewportScale < 0.88 || userZoom > 1.01;
+          viewportZoomBar.classList.toggle("is-visible", needsCompactControls);
+          if (btnZoomReset) {
+            btnZoomReset.textContent =
+              userZoom <= 1.02
+                ? "COMPLETO"
+                : `${Math.round(userZoom * 100)}% · AJUSTAR`;
+          }
+        }
+
+        function updateAuditoriumViewportScale() {
+          if (!auditoriumCanvasEl) return;
+          const { vw, vh } = getViewportDimensions();
+          const isPortrait = vh > vw;
+
+          baseViewportScale = Math.min(vw / DESIGN_WIDTH, vh / DESIGN_HEIGHT);
+
+          if (isPortrait) {
+            activeCanvasW = DESIGN_WIDTH;
+            activeCanvasH = DESIGN_HEIGHT;
+            auditoriumCanvasEl.classList.add("is-portrait-sheet");
+          } else {
+            activeCanvasW = Math.max(DESIGN_WIDTH, Math.round(vw / baseViewportScale));
+            activeCanvasH = Math.max(
+              DESIGN_HEIGHT,
+              Math.min(Math.round(vh / baseViewportScale), Math.round(DESIGN_HEIGHT * 1.38))
+            );
+            auditoriumCanvasEl.classList.remove("is-portrait-sheet");
+          }
+
+          const totalScale = baseViewportScale * userZoom;
+          clampPanOffsets(vw, vh, totalScale);
+
+          auditoriumCanvasEl.style.width = `${activeCanvasW}px`;
+          auditoriumCanvasEl.style.height = `${activeCanvasH}px`;
+          auditoriumCanvasEl.style.transform = `translate3d(${panX.toFixed(1)}px, ${panY.toFixed(1)}px, 0) scale(${totalScale.toFixed(4)})`;
+
+          updateZoomBarUI();
+        }
+
+        function setUserZoom(nextZoom) {
+          userZoom = Math.max(MIN_USER_ZOOM, Math.min(MAX_USER_ZOOM, nextZoom));
+          if (userZoom <= 1.02) {
+            userZoom = 1;
+            panX = 0;
+            panY = 0;
+          }
+          hideTooltip();
+          updateAuditoriumViewportScale();
+        }
+
+        if (btnZoomIn) {
+          btnZoomIn.addEventListener("click", () => setUserZoom(userZoom + 0.45));
+        }
+        if (btnZoomOut) {
+          btnZoomOut.addEventListener("click", () => setUserZoom(userZoom - 0.45));
+        }
+        if (btnZoomReset) {
+          btnZoomReset.addEventListener("click", () => setUserZoom(1));
+        }
+
+        // Soporte táctil nativo: pellizcar para acercar/alejar y arrastrar cuando hay zoom
+        if (auditoriumFrameEl) {
+          let pinchStartDist = 0;
+          let pinchStartZoom = 1;
+          let dragCandidate = false;
+          let dragPanning = false;
+          let dragStartX = 0;
+          let dragStartY = 0;
+          let panStartX = 0;
+          let panStartY = 0;
+
+          function getTouchDistance(t1, t2) {
+            const dx = t1.clientX - t2.clientX;
+            const dy = t1.clientY - t2.clientY;
+            return Math.hypot(dx, dy);
+          }
+
+          auditoriumFrameEl.addEventListener(
+            "touchstart",
+            (event) => {
+              if (event.touches.length === 2) {
+                dragCandidate = false;
+                dragPanning = false;
+                pinchStartDist = getTouchDistance(event.touches[0], event.touches[1]);
+                pinchStartZoom = userZoom;
+              } else if (event.touches.length === 1 && userZoom > 1.02) {
+                dragCandidate = true;
+                dragPanning = false;
+                dragStartX = event.touches[0].clientX;
+                dragStartY = event.touches[0].clientY;
+                panStartX = panX;
+                panStartY = panY;
+              }
+            },
+            { passive: true }
+          );
+
+          auditoriumFrameEl.addEventListener(
+            "touchmove",
+            (event) => {
+              if (event.touches.length === 2 && pinchStartDist > 0) {
+                event.preventDefault();
+                const dist = getTouchDistance(event.touches[0], event.touches[1]);
+                const ratio = dist / pinchStartDist;
+                setUserZoom(pinchStartZoom * ratio);
+              } else if (event.touches.length === 1 && dragCandidate && userZoom > 1.02) {
+                const dx = event.touches[0].clientX - dragStartX;
+                const dy = event.touches[0].clientY - dragStartY;
+                if (!dragPanning && Math.hypot(dx, dy) > 6) {
+                  dragPanning = true;
+                }
+                if (dragPanning) {
+                  event.preventDefault();
+                  panX = panStartX + dx;
+                  panY = panStartY + dy;
+                  updateAuditoriumViewportScale();
+                }
+              }
+            },
+            { passive: false }
+          );
+
+          auditoriumFrameEl.addEventListener(
+            "touchend",
+            (event) => {
+              if (event.touches.length < 2) {
+                pinchStartDist = 0;
+              }
+              if (event.touches.length === 0) {
+                dragCandidate = false;
+                dragPanning = false;
+              }
+            },
+            { passive: true }
+          );
+        }
+
+        window.addEventListener("resize", updateAuditoriumViewportScale);
+        window.addEventListener("orientationchange", () => {
+          userZoom = 1;
+          panX = 0;
+          panY = 0;
+          window.setTimeout(updateAuditoriumViewportScale, 80);
+        });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", updateAuditoriumViewportScale);
+        }
+        updateAuditoriumViewportScale();
 
         // INICIALIZAR CAPACIDADES PWA NATIVAS (SERVICE WORKER, INSTALACIÓN Y MODO SIN CONEXIÓN)
         const pwaController = initPWA({
@@ -6453,6 +6787,9 @@
               loginBgVideo.pause();
             }
             loginForm.reset();
+            setUserZoom(1);
+            window.requestAnimationFrame(updateAuditoriumViewportScale);
+            window.setTimeout(updateAuditoriumViewportScale, 260);
           } else {
             showLoginError();
             loginPassInput.value = "";
@@ -6467,6 +6804,7 @@
           exitSelectionMode();
           setStageOnlyMode(false);
           exitFullscreenMode();
+          setUserZoom(1);
           if (modalBackdrop.classList.contains("is-open")) closeModal();
           if (masterAuthBackdrop.classList.contains("is-open")) closeMasterAuthModal();
           if (adminPanelBackdrop.classList.contains("is-open")) closeAdminPanel();
