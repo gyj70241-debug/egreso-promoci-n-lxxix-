@@ -14,8 +14,10 @@
       content="black-translucent"
     />
     <meta name="apple-mobile-web-app-title" content="ECEME" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <title>Asignación de Asientos — Auditorio</title>
     <meta
       name="description"
@@ -633,8 +635,8 @@
 
       body.is-stage-only .stage-deck {
         max-width: 1120px;
-        margin: auto 0;
-        padding: 16px 16px 10px;
+        margin: 26px 0 auto;
+        padding: 6px 16px 10px;
         gap: 24px;
       }
 
@@ -3389,7 +3391,7 @@
       }
 
       .pwa-modal-title {
-        margin: 0 0 10px;
+        margin: 0 0 8px;
         font-family: var(--font-display);
         font-size: 1.05rem;
         font-weight: 800;
@@ -3397,11 +3399,18 @@
         color: #fae08c;
       }
 
+      .pwa-modal-subtitle {
+        margin: 0 0 12px;
+        font-size: 0.74rem;
+        line-height: 1.5;
+        color: #ecdcc4;
+      }
+
       .pwa-modal-steps {
-        margin: 0 0 18px;
+        margin: 0 0 16px;
         padding-left: 18px;
-        font-size: 0.78rem;
-        line-height: 1.65;
+        font-size: 0.76rem;
+        line-height: 1.62;
         color: #f5ebd8;
       }
 
@@ -3411,6 +3420,45 @@
 
       .pwa-modal-steps strong {
         color: #fae08c;
+      }
+
+      .pwa-modal-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .pwa-modal-actions:empty {
+        display: none;
+      }
+
+      .pwa-modal-action-btn {
+        flex: 1 1 160px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid rgba(232, 196, 94, 0.75);
+        background: linear-gradient(180deg, #5c192a 0%, #380c17 100%);
+        color: #fae08c;
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.07em;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .pwa-modal-action-btn:hover {
+        filter: brightness(1.14);
+        border-color: #fff0b8;
+      }
+
+      .pwa-modal-action-btn.is-hidden {
+        display: none !important;
       }
 
       .pwa-modal-close {
@@ -4466,7 +4514,7 @@
       </div>
     </div>
 
-    <!-- Modal guiado para instalación nativa en Safari iOS (iPhone / iPad) -->
+    <!-- Modal guiado universal para instalación nativa en Android, iOS, tablet y PC -->
     <div
       id="ios-install-backdrop"
       class="pwa-modal-backdrop"
@@ -4479,13 +4527,35 @@
         aria-labelledby="ios-install-title"
       >
         <h2 id="ios-install-title" class="pwa-modal-title">
-          INSTALAR EN IPHONE / IPAD
+          INSTALAR APLICACIÓN NATIVA
         </h2>
-        <ol class="pwa-modal-steps">
-          <li>PULSE EL BOTÓN <strong>COMPARTIR</strong> EN LA BARRA INFERIOR DE SAFARI.</li>
-          <li>DESLICE HACIA ABAJO Y SELECCIONE <strong>AGREGAR A PANTALLA DE INICIO</strong>.</li>
-          <li>PULSE <strong>AGREGAR</strong> PARA ABRIR EL SISTEMA EN TODA LA PANTALLA COMO APP NATIVA.</li>
+        <p id="pwa-install-subtitle" class="pwa-modal-subtitle">
+          SIGA ESTOS PASOS PARA INSTALAR PARANINFO "LIBERTAD" EN SU DISPOSITIVO:
+        </p>
+        <ol id="pwa-install-steps" class="pwa-modal-steps">
+          <li>ABRA EL MENÚ DEL NAVEGADOR Y SELECCIONE <strong>INSTALAR APLICACIÓN</strong>.</li>
+          <li>CONFIRME PARA CREAR EL ÍCONO NATIVO EN SU DISPOSITIVO Y ABRIRLO EN PANTALLA COMPLETA.</li>
         </ol>
+        <div class="pwa-modal-actions">
+          <a
+            id="pwa-open-tab-link"
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pwa-modal-action-btn is-hidden"
+            hidden
+          >
+            ABRIR EN NAVEGADOR
+          </a>
+          <button
+            id="pwa-copy-url-btn"
+            type="button"
+            class="pwa-modal-action-btn is-hidden"
+            hidden
+          >
+            COPIAR ENLACE
+          </button>
+        </div>
         <button id="ios-install-close" type="button" class="pwa-modal-close">
           ENTENDIDO
         </button>
@@ -6773,21 +6843,26 @@
         }
         updateAuditoriumViewportScale();
 
-        // INICIALIZAR CAPACIDADES PWA NATIVAS (SERVICE WORKER, INSTALACIÓN Y MODO SIN CONEXIÓN)
+        // INICIALIZAR CAPACIDADES PWA NATIVAS (SERVICE WORKER, INSTALACIÓN UNIVERSAL Y MODO SIN CONEXIÓN)
         const pwaController = initPWA({
           installButtons: [
             document.getElementById("btn-pwa-install"),
             document.getElementById("btn-pwa-install-login"),
           ],
-          iosModalBackdrop: document.getElementById("ios-install-backdrop"),
-          iosModalCloseButton: document.getElementById("ios-install-close"),
+          installModalBackdrop: document.getElementById("ios-install-backdrop"),
+          installModalTitle: document.getElementById("ios-install-title"),
+          installModalSubtitle: document.getElementById("pwa-install-subtitle"),
+          installModalSteps: document.getElementById("pwa-install-steps"),
+          installModalOpenTabLink: document.getElementById("pwa-open-tab-link"),
+          installModalCopyBtn: document.getElementById("pwa-copy-url-btn"),
+          installModalCloseButton: document.getElementById("ios-install-close"),
           offlineBanner: document.getElementById("offline-banner"),
         });
 
         document.addEventListener("keydown", (event) => {
           if (event.key === "Escape") {
-            if (pwaController.isIosGuideOpen()) {
-              pwaController.closeIosGuide();
+            if (pwaController.isInstallGuideOpen()) {
+              pwaController.closeInstallGuide();
             } else if (masterAuthBackdrop.classList.contains("is-open")) {
               closeMasterAuthModal();
             } else if (adminPanelBackdrop.classList.contains("is-open")) {

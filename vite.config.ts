@@ -13,6 +13,7 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'favicon.ico',
           'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
@@ -33,6 +34,8 @@ export default defineConfig(() => {
           scope: '/',
           lang: 'es',
           orientation: 'any',
+          categories: ['productivity', 'utilities'],
+          prefer_related_applications: false,
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -53,8 +56,27 @@ export default defineConfig(() => {
               purpose: 'maskable',
             },
           ],
+          screenshots: [
+            {
+              src: '/screenshot-wide.png',
+              sizes: '1280x720',
+              type: 'image/png',
+              form_factor: 'wide',
+              label: 'PLANO INTERACTIVO COMPLETO DEL PARANINFO LIBERTAD',
+            },
+            {
+              src: '/screenshot-mobile.png',
+              sizes: '540x960',
+              type: 'image/png',
+              form_factor: 'narrow',
+              label: 'VISTA COMPLETA ADAPTABLE PARA CELULAR Y TABLET',
+            },
+          ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           globIgnores: [
@@ -64,6 +86,8 @@ export default defineConfig(() => {
             '**/image_ec470e1e.png',
             '**/image_4cab6b98.png',
             '**/image_15179526.png',
+            '**/image_bc3a7759.png',
+            '**/screenshot-*.png',
           ],
           navigateFallback: '/index.html',
           runtimeCaching: [
