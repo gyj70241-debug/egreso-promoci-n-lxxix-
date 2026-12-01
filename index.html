@@ -5301,8 +5301,8 @@
         rebuildGuestMap();
 
         // CONFIGURACIÓN ESTRUCTURAL EXACTA DEL AUDITORIO (224 LUGARES TOTALES)
-        // ORDEN PROTOCOLAR DE MESA PRINCIPAL: 11, 09, 07, 05, 03, 01 (PRESIDENCIA), 02, 04, 06, 08, 10
-        const HEAD_TABLE_ORDER = [11, 9, 7, 5, 3, 1, 2, 4, 6, 8, 10];
+        // ORDEN PROTOCOLAR DE MESA PRINCIPAL: 10, 08, 06, 04, 02, 01 (PRESIDENCIA), 03, 05, 07, 09, 11
+        const HEAD_TABLE_ORDER = [10, 8, 6, 4, 2, 1, 3, 5, 7, 9, 11];
         const HEAD_TABLE_COUNT = HEAD_TABLE_ORDER.length;
         const HEAD_TABLE_CENTER_NUMBER = 1;
         const AUDIENCE_ROWS = [
@@ -5747,7 +5747,7 @@
         }
 
         function renderAuditorium() {
-          // 1. GENERAR LOS 11 PUESTOS DE LA MESA PRINCIPAL EN ORDEN PROTOCOLAR (11, 09, 07, 05, 03, 01, 02, 04, 06, 08, 10)
+          // 1. GENERAR LOS 11 PUESTOS DE LA MESA PRINCIPAL EN ORDEN PROTOCOLAR (10, 08, 06, 04, 02, 01, 03, 05, 07, 09, 11)
           const headFragment = document.createDocumentFragment();
           HEAD_TABLE_ORDER.forEach((seatNum) => {
             const isCenter = seatNum === HEAD_TABLE_CENTER_NUMBER;
